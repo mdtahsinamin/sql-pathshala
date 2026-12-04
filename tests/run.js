@@ -44,10 +44,20 @@ server.listen(PORT, '127.0.0.1', async () => {
     const ok = r.status === 0 && f === 0;
     passed += p; if (!ok) failed++;
     summary.push(`${ok ? '✅' : '❌'} ${t.padEnd(28)} ${p} pass${f ? `, ${f} fail` : ''}  (${Math.round((Date.now() - t0) / 1000)}s)`);
-    if (!ok) console.log(`\n── ${t} ──\n${out.split('\n').filter(l => !/^PASS/.test(l)).join('\n')}`);
+    if (!ok) {
+      console.log(`\n── ${t} ──\n${out.split('\n').filter(l => !/^PASS/.test(l)).join('\n')}`);
+      // GitHub Actions: প্রতিটি ব্যর্থতা annotation হিসেবে — রান পেজে লগইন ছাড়াই দেখা যায়
+      if (process.env.GITHUB_ACTIONS) {
+        const lines = out.split('\n').filter(l => /^(FAIL|FATAL)/.test(l) || /Error|error:/.test(l)).slice(0, 8);
+        (lines.length ? lines : [`exit code ${r.status}`]).forEach(l => console.log(`::error title=${t}::${l.replace(/%/g, '%25').replace(/\r?\n/g, ' ').slice(0, 400)}`));
+      }
+    }
   }
   console.log('\n' + summary.join('\n'));
   console.log(`\n${failed ? `❌ ${failed} test file(s) failed` : '✅ all tests passed'} · ${passed} checks passed`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Test results\n\n${summary.map(s => '- ' + s).join('\n')}\n\n**${failed ? `${failed} test file(s) failed` : 'All tests passed'}** · ${passed} checks passed\n`); } catch (e) { }
+  }
   server.close();
   process.exit(failed ? 1 : 0);
 });

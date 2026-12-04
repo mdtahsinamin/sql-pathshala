@@ -22,8 +22,10 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
  await p.screenshot({ path: OUTDIR + '/v2-where.png', fullPage: true });
  await p.click('[data-vs="1"]'); await wait(200); await p.click('.viz-chip[data-k="group"]'); await wait(150); await p.screenshot({ path: OUTDIR + '/v2-group.png', fullPage: true });
  // play
- await p.click('[data-vs="0"]'); await wait(200); await p.click('.viz-controls [data-vstep="play"]'); await wait(3600);
- ok('play advances', !/^ধাপ১\//.test(await step()), await step());
+ await p.click('[data-vs="0"]'); await wait(200); await p.click('.viz-controls [data-vstep="play"]');
+ // প্রতি ৩.২ সেকেন্ডে এক ধাপ — ধীর মেশিনে একটু দেরি হতে পারে, তাই ধাপ বদলানো পর্যন্ত অপেক্ষা
+ const advanced = await p.waitForFunction(() => !/^ধাপ১\//.test(document.querySelector('.viz-num').textContent), { timeout: 10000 }).then(() => true, () => false);
+ ok('play advances', advanced, await step());
  await p.click('.viz-controls [data-vstep="play"]');
  // keyboard
  await p.click('[data-vs="1"]'); await wait(200); await p.focus('#vizOut'); await p.keyboard.press('ArrowRight'); await wait(100);
