@@ -482,6 +482,7 @@ D -> E</textarea></label>
         return `<div class="quiz-q" data-k="${k}"><h4>${n(k + 1)}. ${esc(pick(q.q))}</h4><div class="quiz-opts">${q.options.map((o, j) => `<button class="quiz-opt ${done && j === q.answer ? 'correct' : done && j === c ? 'wrong' : ''}" data-j="${j}" ${done ? 'disabled' : ''}>${(EN() ? 'abcd' : 'কখগঘ')[j]}) ${esc(pick(o))}</button>`).join('')}</div>
           <div class="quiz-explain ${done ? 'show' : ''}">${done ? (c === q.answer ? '✅ ' : '❌ ') + esc(pick(q.explain)) : ''}</div></div>`; }).join('')}
         <button class="btn sm ghost" id="thReset">${T('উত্তর মুছে আবার', 'Reset answers')}</button></section>
+      ${SB.canReport && SB.canReport() ? `<p class="report-line"><button class="linklike" data-report-page="theory:${tp.id}">🚩 ${I18N.lang === 'en' ? 'Spotted a mistake or something unclear on this page? Tell us' : 'এই পেজে ভুল বা অস্পষ্ট কিছু দেখলে জানাও'}</button></p>` : ''}
       <div class="pager">${prev ? `<a href="#/theory/${prev.id}"><small>←</small>${esc(pick(prev.title))}</a>` : '<span></span>'}${next ? `<a class="next" href="#/theory/${next.id}"><small>→</small>${esc(pick(next.title))}</a>` : ''}</div></div>`;
     $$('pre.syntax', $('#app')).forEach(SB.highlight);
     // চালানো যায় এমন উদাহরণ

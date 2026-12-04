@@ -1,0 +1,53 @@
+// সব টেস্ট চালানো: নিজেই একটা ছোট ওয়েব সার্ভার চালু করে (পোর্ট 8765), তারপর প্রতিটি *.test.js একে একে চালায়।
+// ব্যবহার:  npm test            → সব
+//           npm test explainer  → নামে "explainer" আছে এমন টেস্ট
+const http = require('http'), fs = require('fs'), path = require('path');
+const { spawn } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const PORT = 8765;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p.endsWith('/')) p += 'index.html';
+  const file = path.normalize(path.join(ROOT, p));
+  if (!file.startsWith(ROOT) || file.includes(`${path.sep}tests${path.sep}`)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(data);
+  });
+});
+
+// টেস্ট আলাদা প্রসেসে async চলে — নইলে একই প্রসেসের সার্ভার আটকে যেত
+function runTest(file) {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [path.join(__dirname, file)], { env: process.env });
+    let out = '';
+    child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
+    const timer = setTimeout(() => { out += '\nFATAL timeout'; child.kill(); }, 20 * 60 * 1000);
+    child.on('close', status => { clearTimeout(timer); resolve({ status, out }); });
+  });
+}
+
+server.listen(PORT, '127.0.0.1', async () => {
+  const filter = process.argv[2] || '';
+  const tests = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && f.includes(filter)).sort();
+  let failed = 0, passed = 0;
+  const summary = [];
+  for (const t of tests) {
+    const t0 = Date.now();
+    const r = await runTest(t);
+    const out = r.out;
+    const p = (out.match(/^PASS/gm) || []).length, f = (out.match(/^FAIL|FATAL/gm) || []).length;
+    const ok = r.status === 0 && f === 0;
+    passed += p; if (!ok) failed++;
+    summary.push(`${ok ? '✅' : '❌'} ${t.padEnd(28)} ${p} pass${f ? `, ${f} fail` : ''}  (${Math.round((Date.now() - t0) / 1000)}s)`);
+    if (!ok) console.log(`\n── ${t} ──\n${out.split('\n').filter(l => !/^PASS/.test(l)).join('\n')}`);
+  }
+  console.log('\n' + summary.join('\n'));
+  console.log(`\n${failed ? `❌ ${failed} test file(s) failed` : '✅ all tests passed'} · ${passed} checks passed`);
+  server.close();
+  process.exit(failed ? 1 : 0);
+});

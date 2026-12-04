@@ -7,6 +7,28 @@
   const C = s => `<code>${esc(s)}</code>`;
   const noStr = s => String(s || '').replace(/'(?:[^']|'')*'/g, "''").replace(/--.*$/gm, '');
 
+  // ═══════════ রিপোর্ট: GitHub-এ আগে থেকে লেখা issue খোলা ═══════════
+  document.addEventListener('click', e => { const b = e.target.closest('[data-report-page]'); if (b) SB.reportIssue({ id: b.dataset.reportPage, title: (document.querySelector('#app h1') || {}).textContent }); });
+  SB.canReport = () => !!((window.SQLBN_CONFIG || {}).repoUrl);
+  SB.reportIssue = function (o) {
+    const repo = (window.SQLBN_CONFIG || {}).repoUrl; if (!repo) return;
+    const plainT = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    const en = EN();
+    const title = (en ? 'Problem: ' : 'সমস্যা: ') + (o.id ? `[${o.id}] ` : '') + plainT(o.title || o.task || document.title).slice(0, 80);
+    const lines = [
+      `**${en ? 'Page' : 'পেজ'}:** ${location.href}`,
+      o.id ? `**${en ? 'Question id' : 'প্রশ্নের id'}:** \`${o.id}\`` : '',
+      o.task ? `**${en ? 'Question' : 'প্রশ্ন'}:** ${plainT(o.task).slice(0, 600)}` : '',
+      o.sql && o.sql.trim() ? `**${en ? 'My query' : 'আমার কুয়েরি'}:**
+\`\`\`sql
+${o.sql.trim().slice(0, 1500)}
+\`\`\`` : '',
+      `**${en ? 'What is wrong' : 'সমস্যা কী'}:** ${en ? '(write here — e.g. the question is unclear, the expected answer looks wrong, a typo…)' : '(এখানে লেখো — যেমন প্রশ্ন অস্পষ্ট, প্রত্যাশিত উত্তর ভুল মনে হচ্ছে, বানান ভুল…)'}`,
+      `<sub>${en ? 'Site language' : 'সাইটের ভাষা'}: ${I18N.lang}</sub>`
+    ].filter(Boolean).join('\n\n');
+    window.open(`${repo.replace(/\/+$/, '')}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(lines)}`, '_blank', 'noopener');
+  };
+
   // ═══════════ ০. প্রশ্নে কোন টেবিল লাগবে — সমাধান থেকে বের করে কলামসহ দেখানো ═══════════
   const schemaCache = new Map();
   function schemaFor(seed) {

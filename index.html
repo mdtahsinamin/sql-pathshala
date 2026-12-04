@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="css/explain.css">
   <link rel="stylesheet" href="css/more.css">
   <script>
-    try { const t = localStorage.getItem('sqlbn-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    try { const t = localStorage.getItem('sqlbn-theme'); if (t) document.documentElement.dataset.theme = t; const f = localStorage.getItem('sqlbn-fs'); if (f) document.documentElement.dataset.fs = f; } catch (e) {}
   </script>
 </head>
 <body>
@@ -57,6 +57,7 @@
     <div class="top-right">
       <button class="btn sm" id="installBtn" hidden>📲</button>
       <a class="progress-pill" id="progressPill" href="#/profile" data-nav="profile" title="Profile"></a>
+      <button class="icon-btn fs-btn" id="fsBtn" aria-label="Text size">অ</button>
       <button class="icon-btn lang-btn" id="langBtn" aria-label="Language">EN</button>
       <button class="icon-btn" id="themeBtn" aria-label="Theme">◐</button>
     </div>

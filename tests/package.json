@@ -1,0 +1,11 @@
+{
+  "name": "sql-pathshala-tests",
+  "private": true,
+  "description": "Browser tests for SQL Pathshala (headless Chrome via puppeteer-core)",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

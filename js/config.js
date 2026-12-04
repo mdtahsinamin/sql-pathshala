@@ -5,5 +5,7 @@
    খালি রাখলে আগের মতো: প্রত্যেক ইউজার নিজের key দেবে, না দিলে অফলাইন টিউটর। */
 window.SQLBN_CONFIG = {
   aiProxy: '',
-  aiModel: 'claude-haiku-5-5'
+  aiModel: 'claude-haiku-5-5',
+  // "ভুল রিপোর্ট করো" বাটন এই GitHub রিপোজিটরিতে issue খোলে (খালি রাখলে বাটন দেখাবে না)
+  repoUrl: 'https://github.com/mdtahsinamin/sql-pathshala'
 };

@@ -27,6 +27,7 @@
         <button class="btn sm" data-act="tutor">${t('askTutor')}</button>
         <button class="btn sm ghost" data-act="dialect">${t('dialect')}</button>
         <button class="btn sm ghost" data-act="clear" title="${t('clearTitle')}">${t('clear')}</button>
+        ${SB.canReport && SB.canReport() ? `<button class="btn sm ghost" data-act="report" title="${I18N.lang === 'en' ? 'Report a problem with this question' : 'এই প্রশ্নে সমস্যা থাকলে জানাও'}">🚩 ${I18N.lang === 'en' ? 'Report' : 'ভুল জানাও'}</button>` : ''}
         <span class="spacer"></span><span class="shortcut"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
       </div>
       <div class="status pr-status"></div>
@@ -75,6 +76,7 @@
       }
       if (act === 'usesol') { cm.setValue(SB.formatSql(o.ex.solution)); cm.focus(); }
       if (act === 'clear') { cm.setValue(''); store.set(o.draftKey, ''); cm.focus(); }
+      if (act === 'report') SB.reportIssue({ id: o.reviewKey || o.draftKey, title: o.title, task: o.task, sql: cm.getValue() });
       if (act === 'viz') SB.visualize(cm.getValue(), (() => SB.freshDb(seed))());
       if (act === 'explain') SB.explainModal(cm.getValue(), o.seedKey);
       if (act === 'dialect') SB.showDialects(cm.getValue());
@@ -116,6 +118,16 @@
     renderNav();
   }
   function setActiveTop(name) { $$('.topnav a').forEach(a => a.classList.toggle('active', a.dataset.nav === name)); }
+  function showUpdateBanner() {
+    if ($('#updBanner')) return;
+    const en = I18N.lang === 'en';
+    const d = document.createElement('div'); d.id = 'updBanner'; d.className = 'upd-banner'; d.setAttribute('role', 'status');
+    d.innerHTML = `<span>✨ ${en ? 'A new version of the site is available.' : 'সাইটের নতুন সংস্করণ এসেছে।'}</span><button class="btn sm primary" id="updGo">${en ? 'Refresh' : 'রিফ্রেশ করো'}</button><button class="icon-btn sm" id="updX" aria-label="close">✕</button>`;
+    document.body.appendChild(d);
+    $('#updGo').onclick = () => location.reload();
+    $('#updX').onclick = () => d.remove();
+  }
+  SB.showUpdateBanner = showUpdateBanner;
   function chromeText() {
     const map = { learn: 'learn', practice: 'practice', challenges: 'challenges', jobprep: 'jobprep', mock: 'mock', review: 'review', playground: 'playground', visualize: 'visualizer', explain: 'explainer', theory: 'theoryNav', database: 'database', cheatsheet: 'cheatsheet' };
     $$('.topnav a').forEach(a => { a.textContent = t(map[a.dataset.nav]); });
@@ -123,6 +135,7 @@
     $('#langBtn').textContent = I18N.lang === 'en' ? 'বাং' : 'EN';
     $('#langBtn').title = I18N.lang === 'en' ? 'বাংলায় দেখুন' : 'View in English';
     $('#tutorFab').title = t('tutorTitle');
+    $('#fsBtn').title = I18N.lang === 'en' ? 'Text size' : 'লেখার আকার';
   }
 
   // ═══════════════ হোম ═══════════════
@@ -254,6 +267,7 @@
         ${l.video ? `<div class="video-box" hidden><iframe src="https://www.youtube-nocookie.com/embed/${esc(l.video)}" title="${esc(loc.title)}" allowfullscreen loading="lazy"></iframe></div>` : ''}
         <div class="lesson-content">${loc.content}</div>
         <section class="practice-set" id="practiceSet"></section>
+        ${SB.canReport && SB.canReport() ? `<p class="report-line"><button class="linklike" data-report-page="lesson:${l.id}">🚩 ${I18N.lang === 'en' ? 'Spotted a mistake or something unclear on this page? Tell us' : 'এই পেজে ভুল বা অস্পষ্ট কিছু দেখলে জানাও'}</button></p>` : ''}
         <div class="lesson-nav">
           ${prev ? `<a href="#/learn/${prev.id}"><small>${t('prevLesson')}</small>${esc(L(prev).title)}</a>` : '<span></span>'}
           ${next ? `<a class="next" href="#/learn/${next.id}"><small>${t('nextLesson')}</small>${esc(L(next).title)}</a>` : ''}
@@ -946,8 +960,24 @@
     chromeText();
     // PWA — শুধু http(s)-এ সার্ভিস ওয়ার্কার চলে
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      navigator.serviceWorker.register('sw.js').catch(() => { });
+      // নতুন সংস্করণ: নতুন sw.js ইনস্টল হয়ে নিয়ন্ত্রণ নিলে (controllerchange) ব্যানার দেখাই
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) showUpdateBanner(); });
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        const check = () => reg.update().catch(() => { });
+        setInterval(check, 30 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      }).catch(() => { });
     }
+    $('#fsBtn').onclick = () => {
+      const order = ['', 'lg', 'xl', 'sm'];
+      const cur = document.documentElement.dataset.fs || '';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      if (next) document.documentElement.dataset.fs = next; else delete document.documentElement.dataset.fs;
+      try { if (next) localStorage.setItem('sqlbn-fs', next); else localStorage.removeItem('sqlbn-fs'); } catch (e) { }
+      const en = I18N.lang === 'en';
+      toast((en ? 'Text size: ' : 'লেখার আকার: ') + ({ '': en ? 'normal' : 'স্বাভাবিক', lg: en ? 'large' : 'বড়', xl: en ? 'extra large' : 'আরও বড়', sm: en ? 'small' : 'ছোট' })[next]);
+    };
     let deferred = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
     $('#installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; };

@@ -3,3 +3,5 @@ SQL_QUESTION/
 *.log
 node_modules/
 .claude/settings.local.json
+tests/node_modules/
+tests/output/

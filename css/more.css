@@ -159,3 +159,16 @@ a.hx-card:hover { text-decoration: none; border-color: var(--accent); }
 /* লেসনের উদাহরণ: বাটনগুলো (চালাও/🔍/🧠/⧉) কোডের ওপরে আলাদা সারিতে — কোড ঢাকবে না */
 .ex-wrap pre { padding-right: 18px; padding-top: 46px; }
 .ex-actions { top: 8px; right: 8px; }
+/* লেখার আকার (অ বাটন) — শুধু পড়ার অংশ বড়/ছোট হয়; কোড এডিটর আগের মাপে থাকে */
+:root[data-fs="sm"] :is(.article, .task-box, .ps-q, .quiz-q, .exam-q, .viz-step, .xp, .th-article, .rd-head, .explain-box, .pr-status, .callout, .hx-card, .page > .lead, .tutor-msgs, .need-tables, .cmp) { zoom: .92; }
+:root[data-fs="lg"] :is(.article, .task-box, .ps-q, .quiz-q, .exam-q, .viz-step, .xp, .th-article, .rd-head, .explain-box, .pr-status, .callout, .hx-card, .page > .lead, .tutor-msgs, .need-tables, .cmp) { zoom: 1.12; }
+:root[data-fs="xl"] :is(.article, .task-box, .ps-q, .quiz-q, .exam-q, .viz-step, .xp, .th-article, .rd-head, .explain-box, .pr-status, .callout, .hx-card, .page > .lead, .tutor-msgs, .need-tables, .cmp) { zoom: 1.25; }
+.fs-btn { font-weight: 700; font-size: 16px; }
+:root[data-fs="lg"] .fs-btn, :root[data-fs="xl"] .fs-btn { color: var(--accent); }
+/* নতুন সংস্করণের ব্যানার */
+.upd-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
+.upd-banner span { font-weight: 600; }
+@media (max-width: 640px) { .upd-banner { bottom: 80px; flex-wrap: wrap; } }
+.report-line { margin: 28px 0 0; text-align: center; }
+.linklike { background: none; border: 0; padding: 4px 6px; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.linklike:hover { color: var(--accent); }

@@ -1,0 +1,35 @@
+# প্রতিটি push-এ সাইটের সব টেস্ট চালায়। কিছু ভাঙলে GitHub-এ লাল ✗ দেখাবে আর ইমেইল আসবে।
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: tests
+      - name: Run tests
+        run: npm test
+        working-directory: tests
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          CI: true
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: tests/output

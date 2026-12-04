@@ -1,6 +1,6 @@
 // সার্ভিস ওয়ার্কার — অ্যাপ ও CDN লাইব্রেরি ক্যাশ করে, যাতে ইন্টারনেট ছাড়াও চলে।
 // (AI টিউটরের Anthropic API কল কখনো ক্যাশ হয় না।)
-const VERSION = 'sqlbn-v9';
+const VERSION = 'sqlbn-v10';
 const APP_SHELL = [
   './', 'index.html', 'css/style.css', 'css/features.css', 'css/mock.css', 'css/practice.css', 'css/explain.css', 'css/more.css','icon.svg', 'manifest.webmanifest',
   'js/i18n.js', 'js/db.js', 'js/lessons.js', 'js/lessons-adv.js', 'js/lessons-en.js', 'js/challenges.js', 'js/jobprep.js', 'js/jobprep-en.js', 'js/practice-sets.js', 'js/practice-more.js', 'js/challenges-more.js',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
   const sameOrigin = url.origin === location.origin;
   // নিজের ফাইল: network-first (আপডেট সাথে সাথে পাবে), অফলাইনে ক্যাশ
   if (sameOrigin) {
-    e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; })
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
     return;
   }
