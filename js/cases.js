@@ -106,5 +106,5 @@ INSERT INTO bills VALUES (1,1,2500,1),(2,2,800,1),(3,3,4200,1),(4,4,1200,1),(5,5
   }
   SB.pages = SB.pages || {};
   SB.pages.cases = (id, i) => (id ? renderCase(id, i) : renderIndex());
-  SB.cases = { CASES, INFO };
+  SB.cases = { CASES, INFO, state: st };
 })();

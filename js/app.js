@@ -12,8 +12,11 @@
   function practice(host, o) {
     const seed = seedOf(o.seedKey);
     let hintShown = 0, sawSolution = false;
+    const need = SB.neededTables((o.ex.solution || '') + ' ; ' + (o.ex.check || ''), seed);
+    const others = (o.tables || []).filter(tb => !need.some(x => x.name === tb));
     host.innerHTML = `
-      ${o.tables && o.tables.length ? `<div class="chips">${t('viewTable')} ${o.tables.map(tb => `<button class="chip" data-table="${tb}" title="${esc(pick((o.tableInfo || {})[tb]))}">${tb}</button>`).join('')}</div>` : ''}
+      ${SB.neededTablesHTML(need, o.tableInfo)}
+      ${others.length ? `<div class="chips">${need.length ? (I18N.lang === 'en' ? 'Other tables:' : 'অন্য টেবিল:') : t('viewTable')} ${others.map(tb => `<button class="chip" data-table="${tb}" title="${esc(pick((o.tableInfo || {})[tb]))}">${tb}</button>`).join('')}</div>` : ''}
       <div class="editor-wrap pr-editor"></div>
       <div class="toolbar">
         <button class="btn primary" data-act="run">${t('runCheck')}</button>

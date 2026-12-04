@@ -7,6 +7,31 @@
   const C = s => `<code>${esc(s)}</code>`;
   const noStr = s => String(s || '').replace(/'(?:[^']|'')*'/g, "''").replace(/--.*$/gm, '');
 
+  // ═══════════ ০. প্রশ্নে কোন টেবিল লাগবে — সমাধান থেকে বের করে কলামসহ দেখানো ═══════════
+  const schemaCache = new Map();
+  function schemaFor(seed) {
+    if (!schemaCache.has(seed)) { const db = SB.freshDb(seed); try { schemaCache.set(seed, SB.schemaOf(db)); } finally { db.close(); } }
+    return schemaCache.get(seed);
+  }
+  SB.neededTables = function (sql, seed) {
+    if (!sql || !SB.SQL) return [];
+    let schema; try { schema = schemaFor(seed); } catch (e) { return []; }
+    const byName = new Map(schema.filter(tb => tb.type !== 'view').map(tb => [tb.name.toLowerCase(), tb]));
+    const s = noStr(sql), found = [];
+    const add = w => { const tb = byName.get(String(w).replace(/["`\[\]]/g, '').toLowerCase()); if (tb && !found.includes(tb)) found.push(tb); };
+    s.replace(/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+["`\[]?(\w+)/gi, (_, w) => add(w));
+    // ট্রিগার: BEFORE UPDATE OF col ON products
+    s.replace(/\b(?:INSERT|UPDATE|DELETE)(?:\s+OF\s+[\w\s,]+?)?\s+ON\s+["`\[]?(\w+)/gi, (_, w) => add(w));
+    // FROM a, b — কমা দিয়ে দেওয়া টেবিল
+    s.replace(/\bFROM\s+([^;()]*?)(?=\bWHERE\b|\bGROUP\b|\bORDER\b|\bLIMIT\b|\bHAVING\b|\bJOIN\b|\bUNION\b|\)|;|$)/gi, (_, list) => { list.split(',').forEach(p => { const w = p.trim().split(/\s+/)[0]; if (w) add(w); }); });
+    return found;
+  };
+  SB.neededTablesHTML = function (need, info) {
+    if (!need || !need.length) return '';
+    return `<div class="need-tables"><div class="nt-label">📋 ${T('এই প্রশ্নে যে টেবিল লাগবে', 'Tables you need for this question')} <small>${T('— নামে চাপলে টেবিলের ডেটা দেখাবে', '— click a name to see its data')}</small></div>
+      <div class="nt-list">${need.map(tb => `<button class="nt-tbl" data-table="${esc(tb.name)}" title="${esc(pick((info || {})[tb.name]) || '')}"><b>${esc(tb.name)}</b><span>${tb.cols.map(c => `${c.pk ? '🔑' : c.fk ? '🔗' : ''}${esc(c.name)}`).join(', ')}</span></button>`).join('')}</div></div>`;
+  };
+
   // ═══════════ ১. তোমার কুয়েরি বনাম সমাধান — কোথায় পার্থক্য ═══════════
   const FEATURES = [
     ['LEFT JOIN', /\bLEFT\s+(OUTER\s+)?JOIN\b/i], ['INNER JOIN / JOIN', /(^|[^T]\s)(INNER\s+)?JOIN\b/i], ['WHERE', /\bWHERE\b/i], ['GROUP BY', /\bGROUP\s+BY\b/i], ['HAVING', /\bHAVING\b/i],

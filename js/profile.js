@@ -26,8 +26,15 @@
     const chHard = ch.filter(c => c.level === 'hard').length;
     const jp = (window.JOB_QUESTIONS || []).filter(q => (state.jobprep[q.id] || {}).solved);
     const px = Object.keys(state.practice || {}).filter(k => state.practice[k]).length;
-    const xp = px * 12 + ex * 10 + qOk * 5 + ch.reduce((s, c) => s + ({ easy: 20, medium: 35, hard: 50 }[c.level] || 20), 0) + jp.reduce((s, q) => s + (q.type === 'sql' ? 15 : 5), 0);
-    return { ex, px, qOk, qAll, lessonsDone, ch: ch.length, chHard, jp: jp.length, xp, ...streaks() };
+    // নতুন অংশ: ভুল খোঁজা, কুয়েরি পড়া, DBMS তত্ত্ব, কেস স্টাডি
+    const sk = (SB.skills && SB.skills.state) || { dbg: {}, rd: {} };
+    const dbg = Object.values(sk.dbg || {}).filter(Boolean).length, rdOk = Object.values(sk.rd || {}).filter(x => x && x.ok).length;
+    let thOk = 0, thAll = 0;
+    if (SB.theory) SB.theory.TOPICS.forEach(tp => Object.entries(SB.theory.state[tp.id] || {}).forEach(([i, c]) => { thAll++; if (tp.quiz[i] && tp.quiz[i].answer === c) thOk++; }));
+    const cs = Object.values((SB.cases && SB.cases.state) || {}).reduce((a, o) => a + Object.values(o || {}).filter(Boolean).length, 0);
+    const xp = px * 12 + ex * 10 + qOk * 5 + ch.reduce((s, c) => s + ({ easy: 20, medium: 35, hard: 50 }[c.level] || 20), 0) + jp.reduce((s, q) => s + (q.type === 'sql' ? 15 : 5), 0)
+      + dbg * 15 + rdOk * 5 + thOk * 5 + cs * 25;
+    return { ex, px, qOk, qAll, lessonsDone, ch: ch.length, chHard, jp: jp.length, dbg, rdOk, thOk, thAll, cs, xp, ...streaks() };
   }
   const done = (...ids) => ids.every(id => { const l = LESSONS.find(x => x.id === id); return l && SB.lessonStatus(l) === 'done'; });
 
@@ -90,13 +97,24 @@
     c.toBlob(b => SB.download('sql-pathshala-certificate.png', b), 'image/png');
   }
 
-  const encodeState = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, progress: state.progress, challenges: state.challenges, activity: state.activity, jobprep: state.jobprep, practice: state.practice, review: store.get('sqlbn-review', {}), mockHistory: store.get('sqlbn-mock-history', []), name: store.get('sqlbn-name', '') }))));
+  const encodeState = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, progress: state.progress, challenges: state.challenges, activity: state.activity, jobprep: state.jobprep, practice: state.practice, review: store.get('sqlbn-review', {}), mockHistory: store.get('sqlbn-mock-history', []), skills: store.get('sqlbn-skills', null), theory: store.get('sqlbn-theory', null), cases: store.get('sqlbn-cases', null), daily: store.get('sqlbn-daily', null), name: store.get('sqlbn-name', '') }))));
+  // নতুন অংশের অবস্থা মেমরিতেও থাকে — স্টোরের সাথে মেমরির কপিও বদলাতে হয়
+  const EXTRA = [['skills', 'sqlbn-skills', () => SB.skills && SB.skills.state, () => ({ dbg: {}, rd: {} })], ['theory', 'sqlbn-theory', () => SB.theory && SB.theory.state, () => ({})], ['cases', 'sqlbn-cases', () => SB.cases && SB.cases.state, () => ({})], ['daily', 'sqlbn-daily', () => null, () => ({})]];
+  function setExtra(obj) {
+    EXTRA.forEach(([k, key, mem, empty]) => {
+      if (obj && !(k in obj)) return;
+      const v = (obj && obj[k]) || empty();
+      store.set(key, v);
+      const m = mem(); if (m) { Object.keys(m).forEach(x => delete m[x]); Object.assign(m, JSON.parse(JSON.stringify(v))); }
+    });
+  }
   function importState(obj) {
     if (!obj || typeof obj !== 'object' || !obj.progress) throw new Error('bad');
     ['progress', 'challenges', 'activity', 'jobprep', 'practice'].forEach(k => { const v = obj[k] || {}; Object.keys(state[k]).forEach(x => delete state[k][x]); Object.assign(state[k], v); });
     if (obj.name) store.set('sqlbn-name', obj.name);
     if (obj.review) { Object.keys(SB.review.data).forEach(k => delete SB.review.data[k]); Object.assign(SB.review.data, obj.review); store.set('sqlbn-review', obj.review); }
     if (obj.mockHistory) store.set('sqlbn-mock-history', obj.mockHistory);
+    setExtra(obj);
     SB.save('import');
   }
 
@@ -118,6 +136,9 @@
           <div class="stat"><b>${n(s.px)}</b><span>🎯 ${t('practice')}</span></div>
           <div class="stat"><b>${n(s.ch)}/${n((window.CHALLENGES || []).length)}</b><span>${t('chSolved')}</span></div>
           <div class="stat"><b>${n(s.jp)}</b><span>💼 ${t('jobprep')}</span></div>
+          <div class="stat"><b>${n(s.dbg)}/${n(SB.skills ? SB.skills.DEBUG.length : 0)}</b><span>🐞 ${I18N.lang === 'en' ? 'Bugs fixed' : 'ভুল ঠিক করা'}</span></div>
+          <div class="stat"><b>${n(s.thOk)}/${n(s.thAll)}</b><span>🏛️ ${I18N.lang === 'en' ? 'Theory MCQ correct' : 'তত্ত্ব MCQ সঠিক'}</span></div>
+          <div class="stat"><b>${n(s.cs)}</b><span>💼 ${I18N.lang === 'en' ? 'Case-study tasks' : 'কেস স্টাডির কাজ'}</span></div>
           <div class="stat"><b>${s.qAll ? n(Math.round(s.qOk * 100 / s.qAll)) + '%' : '—'}</b><span>${t('quizAcc')}</span></div>
         </div>
         <h2>${t('activity')}</h2>${heatmap()}
@@ -153,7 +174,7 @@
       }
       if (a === 'reset' && confirm(t('resetProgressConfirm'))) {
         ['progress', 'challenges', 'activity', 'jobprep', 'practice'].forEach(k => Object.keys(state[k]).forEach(x => delete state[k][x]));
-        Object.keys(SB.review.data).forEach(k => delete SB.review.data[k]); store.set('sqlbn-review', {}); store.set('sqlbn-mock-history', []);
+        Object.keys(SB.review.data).forEach(k => delete SB.review.data[k]); store.set('sqlbn-review', {}); store.set('sqlbn-mock-history', []); setExtra(null);
         known = new Set(); store.set('sqlbn-badges', []); SB.save('reset'); render(container);
       }
     };

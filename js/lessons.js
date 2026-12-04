@@ -1125,6 +1125,7 @@ SELECT * FROM accounts;</pre>
 </table>
 <p>আমাদের <code>accounts</code> টেবিলে <code>CHECK (balance &gt;= 0)</code> আছে। চেষ্টা করে দেখো:</p>
 <pre class="ex">UPDATE accounts SET balance = balance - 99999 WHERE holder = 'Karim';</pre>
+<p>চালালে <b>এরর আসবে — এটাই দেখানোর উদ্দেশ্য।</b> ব্যালান্স ঋণাত্মক হয়ে যেত, তাই CHECK নিয়ম পরিবর্তনটা আটকে দিয়েছে, আর Karim-এর টাকা আগের মতোই আছে। ডেটাবেস নিয়ম ভাঙা কোনো পরিবর্তন রাখে না (Consistency)।</p>
 `,
   exercises: [
     { task: 'একটি ট্রানজ্যাকশনে <b>Rahim</b> থেকে <b>Karim</b>-কে <b>1000</b> টাকা পাঠাও (BEGIN … COMMIT)।', solution: "BEGIN; UPDATE accounts SET balance = balance - 1000 WHERE holder = 'Rahim'; UPDATE accounts SET balance = balance + 1000 WHERE holder = 'Karim'; COMMIT;", check: 'SELECT * FROM accounts ORDER BY id;', hint: 'BEGIN; দুটো UPDATE; COMMIT;' },

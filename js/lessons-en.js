@@ -997,6 +997,7 @@ SELECT * FROM accounts;</pre>
 </table>
 <p>Our <code>accounts</code> table has <code>CHECK (balance &gt;= 0)</code>. Try it:</p>
 <pre class="ex">UPDATE accounts SET balance = balance - 99999 WHERE holder = 'Karim';</pre>
+<p>Running it <b>gives an error — that is the point.</b> The balance would go negative, so the CHECK rule blocks the change and Karim's money stays as it was. The database never keeps a change that breaks a rule (Consistency).</p>
 `,
   ex: [
     { task: 'In one transaction send <b>1000</b> from <b>Rahim</b> to <b>Karim</b> (BEGIN … COMMIT).', hint: 'BEGIN; two UPDATEs; COMMIT;' },

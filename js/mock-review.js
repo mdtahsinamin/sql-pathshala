@@ -209,10 +209,10 @@
       let body = '';
       if (it.kind === 'mcq') body = `<div class="quiz-opts">${it.options.map((o, k) => `<button class="quiz-opt ${exam.answers[key] === k ? 'sel' : ''}" data-opt="${k}">${letters()[k]}) ${optText(o)}</button>`).join('')}</div>
         ${exam.answers[key] !== undefined ? `<button class="btn sm ghost" data-x="clearans">${T('উত্তর মুছো', 'Clear answer')}</button>` : ''}`;
-      if (it.kind === 'sql') body = `${it.tables ? `<div class="chips">${T('টেবিল:', 'Tables:')} ${it.tables.map(tb => `<button class="chip" data-table="${tb}">${tb}</button>`).join('')}</div>` : ''}
+      if (it.kind === 'sql') { const need = SB.neededTables ? SB.neededTables((it.ex.solution || '') + ' ; ' + (it.ex.check || ''), seedOf(it.seedKey)) : []; const oth = (it.tables || []).filter(tb => !need.some(x => x.name === tb)); body = `${SB.neededTablesHTML ? SB.neededTablesHTML(need, it.tableInfo) : ''}${oth.length ? `<div class="chips">${need.length ? T('অন্য টেবিল:', 'Other tables:') : T('টেবিল:', 'Tables:')} ${oth.map(tb => `<button class="chip" data-table="${tb}">${tb}</button>`).join('')}</div>` : ''}
         <div class="editor-wrap" id="mockEd"></div>
         <div class="toolbar"><button class="btn sm" data-x="run">${T('▶ চালাও (শুধু ফলাফল দেখো)', '▶ Run (see result only)')}</button><span class="spacer"></span><span class="shortcut muted small">${T('উত্তর নিজে থেকে সেভ হয়', 'Answer saves automatically')}</span></div>
-        <div class="result" id="mockOut"></div>`;
+        <div class="result" id="mockOut"></div>`; }
       if (it.kind === 'viva') body = `<textarea class="mock-text" id="mockTxt" rows="9" placeholder="${T('এখানে উত্তর লেখো… (জমা দেওয়ার পর মডেল উত্তরের সাথে মিলিয়ে নিজে নম্বর দেবে)', 'Write your answer… (after submitting you compare with the model answer and mark yourself)')}">${esc(exam.answers[key] || '')}</textarea>`;
       $('#mockQ').innerHTML = `
         <div class="mq-head"><span class="mq-num">${T('প্রশ্ন', 'Question')} ${n(i + 1)} / ${n(items.length)}</span><span class="tags"><span>${kindLabel}</span><span>${n(marksOf(it))} ${T('নম্বর', 'marks')}</span></span><span class="src">${esc(it.src || '')}</span></div>
