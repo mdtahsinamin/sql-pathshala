@@ -48,7 +48,7 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
       for (const r of routes) {
         if (lang === 'en' && w === 390 && /challenges\/|jobprep\//.test(r) && Math.random() < .7) continue; // নমুনা
         cur = `[${lang} ${w}] ${r}`;
-        await p.evaluate(h => { location.hash = h; }, r.slice(1)); await new Promise(x => setTimeout(x, r.includes('learn/') || r.includes('print') ? 260 : 140));
+        await p.evaluate(h => { location.hash = h; }, r.slice(1)); await new Promise(x => setTimeout(x, (r.includes('learn/') || r.includes('print') ? 260 : 140) * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
         await checkPage(r, ` [${lang} ${w}]`);
       }
     }

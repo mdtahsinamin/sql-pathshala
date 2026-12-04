@@ -7,7 +7,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const p = await b.newPage(); await p.setViewport({ width: 1440, height: 1000 });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
   const go = async (h, sel) => { await p.goto(BASE + h, { waitUntil: 'networkidle0' }); if (sel) await p.waitForSelector(sel, { timeout: 15000 }); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
 
   await go('#/explain', '.xp-stmt');
   ok('explain page renders default sample', (await p.$$('.xp-step')).length >= 5);
@@ -40,7 +40,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
 
   // practice panel explain button → modal
   await go('#/learn/group-by/practice', '#practiceSet .ps-card');
-  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await wait(300);
+  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('SELECT dept_id, COUNT(*) FROM courses GROUP BY dept_id'));
   await p.click('#practiceSet .ps-card.open .toolbar [data-act="explain"]'); await wait(300);
   ok('explain modal from practice', !!(await p.$('.modal .xp-stmt')));

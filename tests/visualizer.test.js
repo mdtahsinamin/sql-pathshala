@@ -3,7 +3,7 @@ const puppeteer = require('./browser');
 const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`);
 (async () => { const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' }); const p = await b.newPage();
  const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.setViewport({ width: 1366, height: 900 });
- const wait = ms => new Promise(r => setTimeout(r, ms)); const step = () => p.$eval('.viz-num', e => e.textContent);
+ const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1)))); const step = () => p.$eval('.viz-num', e => e.textContent);
  await p.goto('http://127.0.0.1:8765/#/visualize', { waitUntil: 'networkidle0' }); await p.waitForSelector('.viz-step');
  const before = await p.evaluate(() => SB.activeEditor.getValue());
  await p.click('.viz-controls [data-vstep="next"]'); await wait(150);

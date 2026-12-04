@@ -7,7 +7,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const b = await puppeteer.launch({ headless: 'new' });
   const p = await b.newPage(); await p.setViewport({ width: 1366, height: 900 });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
   const go = async (h, sel) => { await p.goto(BASE + h, { waitUntil: 'networkidle0' }); if (sel) await p.waitForSelector(sel, { timeout: 15000 }); };
 
   // ১. আপডেট ব্যানার
@@ -23,7 +23,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   await p.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
   await p.evaluate(() => { location.hash = '#/learn/select/practice'; });
   await p.waitForSelector('#practiceSet .ps-card'); await wait(200);
-  await p.click('#practiceSet .ps-card:nth-child(1) [data-open]'); await wait(300);
+  await p.click('#practiceSet .ps-card:nth-child(1) [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('select title, credit from courses'));
   await p.click('#practiceSet .ps-card.open [data-act="report"]'); await wait(100);
   const u = await p.evaluate(() => window.__opened[0] || '');

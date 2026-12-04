@@ -7,7 +7,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const p = await b.newPage(); await p.setViewport({ width: 1440, height: 1000 });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|favicon/.test(m.text())) errs.push(m.text()); });
   const go = async (h, sel) => { await p.goto(BASE + h, { waitUntil: 'networkidle0' }); if (sel) await p.waitForSelector(sel, { timeout: 15000 }); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
   const txt = sel => p.$eval(sel, e => e.textContent);
 
   await go('#/', '.home-extra');
@@ -31,7 +31,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   // debug
   await go('#/debug', '.ps-card');
   ok('debug lists 24', (await p.$$('.ps-card')).length === 24);
-  await p.click('.ps-card[data-k="null-eq"] [data-open]'); await wait(400);
+  await p.click('.ps-card[data-k="null-eq"] [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   ok('buggy query pre-filled', /= NULL/.test(await p.evaluate(() => SB.activeEditor.getValue())));
   await p.click('.ps-card.open .toolbar > [data-act="run"]'); await wait(200);
   ok('bug not accepted', await p.$eval('.ps-card.open .pr-status', e => e.className.includes('bad')));
@@ -55,7 +55,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   ok('2 case studies', (await p.$$('.cs-card')).length === 2);
   await go('#/cases/hosp', '.ps-card');
   ok('case ER diagram', !!(await p.$('#csSchema svg')));
-  await p.click('.ps-card[data-k="0"] [data-open]'); await wait(300);
+  await p.click('.ps-card[data-k="0"] [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('SELECT specialty, COUNT(*) FROM doctors GROUP BY specialty'));
   await p.click('.ps-card.open .toolbar > [data-act="run"]'); await wait(200);
   ok('case task solved on its own DB', await p.$eval('.ps-card[data-k="0"]', e => e.classList.contains('solved')));

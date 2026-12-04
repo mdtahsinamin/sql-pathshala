@@ -14,7 +14,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource: the server responded with a status of 404/.test(m.text())) errors.push('console: ' + m.text()); });
   const go = async (hash, sel) => { await page.goto(BASE + hash, { waitUntil: 'networkidle0' }); if (sel) await page.waitForSelector(sel, { timeout: 15000 }); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
 
   await go('#/', '.hero');
   ok('home renders', await page.$('.hero') !== null);

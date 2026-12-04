@@ -7,19 +7,19 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const p = await b.newPage(); await p.setViewport({ width: 1440, height: 1000 });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
   const go = async (h, sel) => { await p.goto(BASE + h, { waitUntil: 'networkidle0' }); if (sel) await p.waitForSelector(sel, { timeout: 15000 }); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
 
   await go('#/learn/group-by', '#practiceSet .ps-card');
   const cards = await p.$$eval('#practiceSet .ps-card', els => els.map(e => e.dataset.k));
   ok('practice set below lesson', cards.length === 10, cards.join(' '));
   // open first and solve
-  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await wait(400);
+  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('SELECT dept_id, COUNT(*) FROM courses GROUP BY dept_id'));
   await p.click('#practiceSet .ps-card.open .toolbar > [data-act="run"]'); await wait(200);
   ok('practice question solved', await p.$eval('#practiceSet .ps-card:nth-child(1)', e => e.classList.contains('solved')));
   { const pt = await p.$eval('.ps-progress', e => e.textContent); ok('progress updates', /1\/10|১\/১০/.test(pt), pt.slice(0, 40)); }
   // wrong answer on second
-  await p.click('#practiceSet .pr-status [data-open]'); await wait(400);   // "next question" button
+  await p.click('#practiceSet .pr-status [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);   // "next question" button
   const openKey = await p.$eval('#practiceSet .ps-card.open', e => e.dataset.k);
   ok('next question opens', openKey === 'px:group-by:1', openKey);
   await p.evaluate(() => SB.activeEditor.setValue('SELECT course_id, AVG(marks) FROM enrollments GROUP BY course_id'));
@@ -28,7 +28,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   await p.click('#practiceSet .ps-card.open .toolbar [data-act="solution"]'); await wait(100);
   ok('peeking adds to review', await p.evaluate(() => !!SB.review.data['px:group-by:1']));
   // related job-prep question in the set uses the job DB
-  await p.click('#practiceSet .ps-card:nth-child(4) .ps-head [data-open]'); await wait(400);
+  await p.click('#practiceSet .ps-card:nth-child(4) .ps-head [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('SELECT dept_id, COUNT(*) AS total FROM emp WHERE salary > 40000 GROUP BY dept_id;'));
   await p.click('#practiceSet .ps-card.open .toolbar > [data-act="run"]'); await wait(200);
   ok('related job question solvable in set', await p.$eval('#practiceSet .ps-card:nth-child(4)', e => e.classList.contains('solved')));

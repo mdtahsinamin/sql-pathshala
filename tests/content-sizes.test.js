@@ -7,7 +7,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const p = await b.newPage(); await p.setViewport({ width: 1440, height: 1000 });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
   const go = async (h, sel) => { await p.goto(BASE + h, { waitUntil: 'networkidle0' }); if (sel) await p.waitForSelector(sel, { timeout: 15000 }); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms * (+process.env.WAIT_SCALE || (process.env.CI ? 3 : 1))));
 
   // every lesson practice set = 10
   await go('#/', '.hero');
@@ -21,7 +21,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   // practice set on a DDL topic: solve one
   await go('#/learn/drop/practice', '#practiceSet .ps-card');
   ok('drop topic shows 10 cards', (await p.$$('#practiceSet .ps-card')).length === 10);
-  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await wait(300);
+  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('DROP TABLE newsletter;'));
   await p.click('#practiceSet .ps-card.open .toolbar > [data-act="run"]'); await wait(200);
   ok('DDL practice checked correct', await p.$eval('#practiceSet .ps-card:nth-child(1)', e => e.classList.contains('solved')));
