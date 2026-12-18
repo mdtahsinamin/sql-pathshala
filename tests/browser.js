@@ -21,10 +21,15 @@ puppeteer.launch = async (o = {}) => {
   });
   // CPU_THROTTLE=4 দিলে ধীর কম্পিউটারের (যেমন GitHub runner) মতো চালায় — অস্থির টেস্ট ধরতে
   const rate = +process.env.CPU_THROTTLE || 0;
-  if (rate > 1) {
-    const newPage = browser.newPage.bind(browser);
-    browser.newPage = async (...a) => { const p = await newPage(...a); await p.emulateCPUThrottling(rate); return p; };
-  }
+  // পেজ মসৃণভাবে সরার মাঝখানে ক্লিক দিলে মাঝে মাঝে বাটনের পাশে পড়ে (চাপের মধ্যে ~২০০ বারে ১ বার) — তাই টেস্টে স্ক্রল তাৎক্ষণিক
+  const setup = async p => {
+    await p.evaluateOnNewDocument(() => { const f = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { return f.call(this, o && typeof o === 'object' ? { ...o, behavior: 'instant' } : o); }; });
+    if (rate > 1) await p.emulateCPUThrottling(rate);
+    return p;
+  };
+  const wrap = x => { const newPage = x.newPage.bind(x); x.newPage = async (...a) => setup(await newPage(...a)); return x; };
+  wrap(browser);
+  const ctx = browser.createBrowserContext.bind(browser); browser.createBrowserContext = async (...a) => wrap(await ctx(...a));
   return browser;
 };
 module.exports = puppeteer;
