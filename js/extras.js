@@ -140,14 +140,24 @@ ${o.sql.trim().slice(0, 1500)}
   SB.renderHomeExtras = function (host) {
     if (!host) return;
     const dc = SB.daily(), weak = SB.weakTopics(3);
-    host.innerHTML = `<div class="home-extra">
+    host.innerHTML = `<div id="homeStory"></div><div class="home-extra">
       ${dc ? `<a class="hx-card daily ${dc.done ? 'done' : ''}" href="${dc.link}"><div class="hx-top"><span>📅 ${T('আজকের চ্যালেঞ্জ', "Today's challenge")}</span>${dc.streak ? `<span class="hx-streak">🔥 ${n(dc.streak)} ${T('দিন', 'day')}${!EN() || dc.streak === 1 ? '' : 's'}</span>` : ''}</div><b>${esc(dc.title)}</b><div class="hx-bot"><span class="lvl ${dc.level}">${t(dc.level)}</span><span>${dc.done ? '✅ ' + T('আজকেরটা শেষ!', 'Done for today!') : T('সমাধান করো →', 'Solve it →')}</span></div></a>` : ''}
       <div class="hx-card weak"><div class="hx-top"><span>🎯 ${T('তোমার দুর্বল টপিক', 'Your weak topics')}</span></div>
         ${weak.length ? `<ul>${weak.map(w => `<li><a href="${w.link}">${esc(w.topic)}</a> <span class="muted small">${n(w.wrong)} ${T('বার ভুল', 'mistakes')}</span></li>`).join('')}</ul><a class="small" href="#/review">${T('ভুলগুলো আবার অনুশীলন করো →', 'Practise your mistakes again →')}</a>` : `<p class="muted small">${T('এখনো যথেষ্ট ডেটা নেই। কিছু অনুশীলন, কুইজ বা মক টেস্ট দিলে এখানে দেখাবে কোন টপিকে বেশি ভুল হচ্ছে।', 'Not enough data yet. After some practice, quizzes or a mock test, this shows where you make the most mistakes.')}</p>`}</div>
       <div class="hx-card links"><div class="hx-top"><span>✨ ${T('আরও অনুশীলন', 'More practice')}</span></div>
-        <a href="#/theory">🏛️ ${T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')}</a><a href="#/debug">🐞 ${T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')}</a><a href="#/read">👓 ${T('কুয়েরি পড়ো', 'Read the query')}</a><a href="#/cases">💼 ${T('কেস স্টাডি', 'Case studies')}</a><a href="#/print">🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</a></div>
+        <a href="#/cards">🃏 ${T('ফ্ল্যাশকার্ড', 'Flashcards')}</a><a href="#/theory">🏛️ ${T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')}</a><a href="#/debug">🐞 ${T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')}</a><a href="#/read">👓 ${T('কুয়েরি পড়ো', 'Read the query')}</a><a href="#/cases">💼 ${T('কেস স্টাডি', 'Case studies')}</a><a href="#/print">🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</a></div>
     </div>`;
+    homeStory();
   };
+
+  // হোমে একটা গল্প — প্রতিদিন আলাদা
+  function homeStory() {
+    const h = $('#homeStory'); if (!h || !SB.renderStory) return;
+    const ids = ['outer-join', 'group-by', 'where-num', 'window', 'null', 'transactions', 'join'], id = ids[new Date().getDay()];
+    const l = LESSONS.find(x => x.id === id);
+    SB.renderStory(h, id, { title: T('পড়ার আগে দেখো: ', 'See it before you read: ') + SB.L(l).title });
+    $('.st-head a', h).insertAdjacentHTML('beforebegin', `<a href="#/see" class="st-all">${T('সব গল্প', 'All stories')}</a>`);
+  }
 
   // ═══════════ ৫. কুয়েরি প্ল্যান (EXPLAIN QUERY PLAN) ═══════════
   function planRows(sql, seed, extra) {

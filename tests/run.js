@@ -36,7 +36,10 @@ server.listen(PORT, '127.0.0.1', async () => {
   const tests = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && f.includes(filter)).sort();
   let failed = 0, passed = 0;
   const summary = [];
-  for (const t of tests) {
+  // টেস্টগুলো একে অন্যের ওপর নির্ভর করে না (প্রত্যেকের নিজের Chrome) — তাই কয়েকটা একসাথে চলে। JOBS=1 দিলে একে একে
+  const jobs = +process.env.JOBS || (process.env.CI ? 2 : Math.max(1, Math.min(4, Math.floor(require('os').cpus().length / 3))));
+  const queue = tests.sort((a, b) => /^crawl/.test(b) - /^crawl/.test(a));
+  const worker = async () => { for (let t; (t = queue.shift());) {
     const t0 = Date.now();
     const r = await runTest(t);
     const out = r.out;
@@ -52,8 +55,9 @@ server.listen(PORT, '127.0.0.1', async () => {
         (lines.length ? lines : [`exit code ${r.status}`]).forEach(l => console.log(`::error title=${t}::${l.replace(/%/g, '%25').replace(/\r?\n/g, ' ').slice(0, 400)}`));
       }
     }
-  }
-  console.log('\n' + summary.join('\n'));
+  } };
+  await Promise.all(Array.from({ length: jobs }, worker));
+  console.log('\n' + summary.sort().join('\n'));
   console.log(`\n${failed ? `❌ ${failed} test file(s) failed` : '✅ all tests passed'} · ${passed} checks passed`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Test results\n\n${summary.map(s => '- ' + s).join('\n')}\n\n**${failed ? `${failed} test file(s) failed` : 'All tests passed'}** · ${passed} checks passed\n`); } catch (e) { }

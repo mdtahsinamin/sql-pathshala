@@ -38,6 +38,9 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   await p.evaluate(() => { location.hash = '#/theory/keys'; }); await p.waitForSelector('[data-report-page]'); await wait(200);
   ok('theory page has report link', !!(await p.$('[data-report-page="theory:keys"]')));
 
+  await p.evaluate(() => SB.toast('x'));
+  ok('toast never blocks clicks', await p.$eval('#toast', e => getComputedStyle(e).pointerEvents === 'none'));
+
   // ৩. লেখার আকার
   await go('#/learn/group-by', '.article');
   const size = () => p.$eval('.article p', e => e.getBoundingClientRect().height);

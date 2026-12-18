@@ -110,6 +110,7 @@
   }
   const SECTION_EN = { start: 'Start', read: 'Reading data (SELECT)', join: 'Multiple tables', agg: 'Calculating & grouping', adv: 'Advanced queries', dml: 'Changing data', ddl: 'Managing tables', next: 'Next steps' };
   const sectionTitle = sec => I18N.lang === 'en' ? SECTION_EN[sec.id] || sec.title : sec.title;
+  SB.sectionTitle = sectionTitle;
 
   function updateProgressUI() {
     const s = SB.stats();
@@ -265,7 +266,9 @@
           ${l.video ? `<button class="btn sm ghost" id="videoBtn">${t('video')}</button>` : ''}
         </div>
         ${l.video ? `<div class="video-box" hidden><iframe src="https://www.youtube-nocookie.com/embed/${esc(l.video)}" title="${esc(loc.title)}" allowfullscreen loading="lazy"></iframe></div>` : ''}
+        <div id="lessonStory"></div>
         <div class="lesson-content">${loc.content}</div>
+        ${SB.memoHTML ? SB.memoHTML(l.id) : ''}
         <section class="practice-set" id="practiceSet"></section>
         ${SB.canReport && SB.canReport() ? `<p class="report-line"><button class="linklike" data-report-page="lesson:${l.id}">🚩 ${I18N.lang === 'en' ? 'Spotted a mistake or something unclear on this page? Tell us' : 'এই পেজে ভুল বা অস্পষ্ট কিছু দেখলে জানাও'}</button></p>` : ''}
         <div class="lesson-nav">
@@ -277,6 +280,7 @@
     </div>`;
     const art = $('.article');
     enhanceArticle(art, 'main');
+    if (SB.renderStory) SB.renderStory($('#lessonStory'), l.id);
     $('#listenBtn').onclick = e => speak(e.target, loc.title + '. ' + plain($('.lesson-content').innerHTML.replace(/<pre[\s\S]*?<\/pre>/g, ' ')));
     $('#langInline').onclick = () => switchLang();
     if ($('#videoBtn')) $('#videoBtn').onclick = () => { const v = $('.video-box'); v.hidden = !v.hidden; };
@@ -401,7 +405,7 @@
     const tot = all.reduce((s, l) => s + practiceKeys(l.id).length, 0), done = all.reduce((s, l) => s + practiceKeys(l.id).filter(psSolved).length, 0);
     const en = I18N.lang === 'en';
     $('#app').innerHTML = `<div class="page"><h1>🎯 ${t('psHubTitle')}</h1><p class="lead">${t('psHubLead')}</p>
-      <div class="hub-more">${[['#/debug', '🐞', en ? 'Find & fix the bug' : 'ভুল খুঁজে ঠিক করো', en ? 'Fix the classic mistakes' : 'পরীক্ষার পরিচিত ভুলগুলো ঠিক করো'], ['#/read', '👓', en ? 'Read the query' : 'কুয়েরি পড়ো', en ? 'Predict the result without running' : 'না চালিয়ে ফলাফল বলো'], ['#/cases', '💼', en ? 'Case studies' : 'কেস স্টাডি', en ? 'Real reports on real-looking data' : 'বাস্তবের মতো ডেটায় রিপোর্ট'], ['#/theory', '🏛️', en ? 'DBMS theory' : 'DBMS তত্ত্ব', en ? 'Theory + MCQ for exams' : 'পরীক্ষার তত্ত্ব + MCQ']].map(([h, i, a, b]) => `<a class="hub-more-card" href="${h}"><span>${i}</span><b>${a}</b><small>${b}</small></a>`).join('')}</div>
+      <div class="hub-more">${[['#/see', '🎬', en ? 'See SQL happen' : 'চোখে দেখো', en ? 'Short animated stories' : 'ছোট ছোট অ্যানিমেটেড গল্প'], ['#/cards', '🃏', en ? 'Flashcards' : 'ফ্ল্যাশকার্ড', en ? 'Keep it in memory' : 'শেখা জিনিস মনে রাখো'], ['#/debug', '🐞', en ? 'Find & fix the bug' : 'ভুল খুঁজে ঠিক করো', en ? 'Fix the classic mistakes' : 'পরীক্ষার পরিচিত ভুলগুলো ঠিক করো'], ['#/read', '👓', en ? 'Read the query' : 'কুয়েরি পড়ো', en ? 'Predict the result without running' : 'না চালিয়ে ফলাফল বলো'], ['#/cases', '💼', en ? 'Case studies' : 'কেস স্টাডি', en ? 'Real reports on real-looking data' : 'বাস্তবের মতো ডেটায় রিপোর্ট'], ['#/theory', '🏛️', en ? 'DBMS theory' : 'DBMS তত্ত্ব', en ? 'Theory + MCQ for exams' : 'পরীক্ষার তত্ত্ব + MCQ']].map(([h, i, a, b]) => `<a class="hub-more-card" href="${h}"><span>${i}</span><b>${a}</b><small>${b}</small></a>`).join('')}</div>
       <div class="pbar big"><span style="width:${tot ? done * 100 / tot : 0}%"></span></div><p class="muted">${n(done)}/${n(tot)} ${t('psSolved')}</p>
       ${SECTIONS.map(sec => { const ls = all.filter(l => l.section === sec.id); if (!ls.length) return ''; return `<h2>${sectionTitle(sec)}</h2><div class="ps-hub">${ls.map(l => {
         const ks = practiceKeys(l.id), d = ks.filter(psSolved).length, lessonDone = SB.lessonStatus(l) === 'done';
