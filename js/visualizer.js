@@ -305,7 +305,7 @@
   SB.visualize = function (sql, db) {
     if (!sql || !sql.trim()) return SB.toast(t('writeFirst'));
     const m = SB.modal(t('vizTitle'), '<div class="viz"></div>', { wide: true });
-    render(SB.$('.viz', m.el), sql, db);
+    SB.renderViz(SB.$('.viz', m.el), sql, db);
   };
   SB.renderViz = render;
   SB.parseSelect = parse;

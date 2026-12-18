@@ -46,7 +46,7 @@
 .pl.ans { background: var(--accent); border-color: var(--accent); } .pl.flag { background: var(--warn); border-color: var(--warn); }
 .mp-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .pn { height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-weight: 600; font-size: 13.5px; position: relative; }
-.pn.ans { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pn.ans { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .pn.flag::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .pn.cur { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
 .mq-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

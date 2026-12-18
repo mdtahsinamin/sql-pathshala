@@ -476,7 +476,9 @@ D -> E</textarea></label>
     const i = TOPICS.indexOf(tp), prev = TOPICS[i - 1], next = TOPICS[i + 1];
     const a = st[tp.id] || {};
     $('#app').innerHTML = `<div class="page th-page"><p class="muted small"><a href="#/theory">🏛️ ${T('DBMS তত্ত্ব', 'DBMS theory')}</a> / ${n(i + 1)}</p><h1>${tp.icon} ${esc(pick(tp.title))}</h1>
+      <div id="thStory"></div>
       <article class="article th-article">${pick(tp.content)}</article>
+      ${SB.memoHTML ? SB.memoHTML('th-' + tp.id) : ''}
       ${tp.tool ? toolHTML() : ''}
       <section class="th-quiz"><h2>✍️ MCQ</h2>${tp.quiz.map((q, k) => { const c = a[k], done = c !== undefined;
         return `<div class="quiz-q" data-k="${k}"><h4>${n(k + 1)}. ${esc(pick(q.q))}</h4><div class="quiz-opts">${q.options.map((o, j) => `<button class="quiz-opt ${done && j === q.answer ? 'correct' : done && j === c ? 'wrong' : ''}" data-j="${j}" ${done ? 'disabled' : ''}>${(EN() ? 'abcd' : 'কখগঘ')[j]}) ${esc(pick(o))}</button>`).join('')}</div>
@@ -487,6 +489,7 @@ D -> E</textarea></label>
     $$('pre.syntax', $('#app')).forEach(SB.highlight);
     // চালানো যায় এমন উদাহরণ
     $$('pre.ex', $('#app')).forEach(pre => { const sql = pre.textContent.trim(); pre.classList.add('syntax'); SB.highlight(pre); const b = document.createElement('div'); b.className = 'toolbar'; b.innerHTML = `<button class="btn sm">${SB.t('run')}</button>`; const out = document.createElement('div'); pre.after(b); b.after(out); b.firstChild.onclick = () => { out.innerHTML = SB.runInline(sql); }; });
+    if (SB.renderStory) SB.renderStory($('#thStory'), 'th-' + tp.id);
     if (tp.tool) { $('#fdGo').onclick = runTool; runTool(); }
     $('#app').onclick = e => {
       const ex = e.target.closest('[data-fd]'); if (ex) { const [A, F, X] = FD_EX[+ex.dataset.fd]; $('#fdA').value = A; $('#fdF').value = F; $('#fdX').value = X; runTool(); return; }

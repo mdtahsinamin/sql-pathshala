@@ -55,7 +55,7 @@
 .st-dots button.cur::before { background: var(--accent); transform: scale(1.35); }
 .st-dots button:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) {
-  .st-links path { animation: stdraw .6s ease-out backwards; animation-delay: calc(var(--i) * .12s); }
+  .st-links:not(.still) path { animation: stdraw .6s ease-out backwards; animation-delay: calc(var(--i) * .12s); }
   .st-card tr.new td, .st-card td.chg { animation: stflash 1.1s ease-out; }
   .st-card tr.scan td { animation: stscan .55s ease-in-out backwards; animation-delay: var(--d); }
 }
@@ -104,6 +104,8 @@
 }
 @media print { .story { display: none; } }
 .st-head .st-all { margin-left: auto; }
+.st-head a { white-space: nowrap; }
+@media (max-width: 640px) { .st-head .st-all { display: none; } .st-head a { margin-left: auto; } }
 #homeStory { max-width: 860px; margin: 28px auto 30px; }
 /* বার্তা ভেসে থাকার সময় নিচের বাটনে যেন ক্লিক পৌঁছায় */
 #toast { pointer-events: none; }

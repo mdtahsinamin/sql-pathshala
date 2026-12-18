@@ -12,7 +12,7 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
   await p.setViewport({ width: 1366, height: 900 });
   await p.goto(BASE + '#/', { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero');
   const routes = await p.evaluate(() => {
-    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
+    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/path', '#/revise', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
     LESSONS.forEach(l => r.push('#/learn/' + l.id));
     CHALLENGES.forEach(c => r.push('#/challenges/' + c.id));
     JOB_QUESTIONS.forEach(q => r.push('#/jobprep/' + q.id));
@@ -29,7 +29,7 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
     return [...ok];
   });
   const valid = new Set(validHash);
-  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'print', 'learn', 'mock/exam', 'mock/result', 'review/session']);
+  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'path', 'revise', 'print', 'learn', 'mock/exam', 'mock/result', 'review/session']);
   const checkPage = async (p, route, label) => {
     const res = await p.evaluate(() => {
       const app = document.getElementById('app'); const txt = app.innerText;

@@ -97,9 +97,9 @@
     c.toBlob(b => SB.download('sql-pathshala-certificate.png', b), 'image/png');
   }
 
-  const encodeState = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, progress: state.progress, challenges: state.challenges, activity: state.activity, jobprep: state.jobprep, practice: state.practice, review: store.get('sqlbn-review', {}), mockHistory: store.get('sqlbn-mock-history', []), skills: store.get('sqlbn-skills', null), theory: store.get('sqlbn-theory', null), cases: store.get('sqlbn-cases', null), daily: store.get('sqlbn-daily', null), cards: store.get('sqlbn-cards', null), name: store.get('sqlbn-name', '') }))));
+  const encodeState = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, progress: state.progress, challenges: state.challenges, activity: state.activity, jobprep: state.jobprep, practice: state.practice, review: store.get('sqlbn-review', {}), mockHistory: store.get('sqlbn-mock-history', []), skills: store.get('sqlbn-skills', null), theory: store.get('sqlbn-theory', null), cases: store.get('sqlbn-cases', null), daily: store.get('sqlbn-daily', null), cards: store.get('sqlbn-cards', null), seen: store.get('sqlbn-seen', null), path: store.get('sqlbn-path', null), name: store.get('sqlbn-name', '') }))));
   // নতুন অংশের অবস্থা মেমরিতেও থাকে — স্টোরের সাথে মেমরির কপিও বদলাতে হয়
-  const EXTRA = [['skills', 'sqlbn-skills', () => SB.skills && SB.skills.state, () => ({ dbg: {}, rd: {} })], ['theory', 'sqlbn-theory', () => SB.theory && SB.theory.state, () => ({})], ['cases', 'sqlbn-cases', () => SB.cases && SB.cases.state, () => ({})], ['daily', 'sqlbn-daily', () => null, () => ({})], ['cards', 'sqlbn-cards', () => SB.cards && SB.cards.state, () => ({})]];
+  const EXTRA = [['skills', 'sqlbn-skills', () => SB.skills && SB.skills.state, () => ({ dbg: {}, rd: {} })], ['theory', 'sqlbn-theory', () => SB.theory && SB.theory.state, () => ({})], ['cases', 'sqlbn-cases', () => SB.cases && SB.cases.state, () => ({})], ['daily', 'sqlbn-daily', () => null, () => ({})], ['cards', 'sqlbn-cards', () => SB.cards && SB.cards.state, () => ({})], ['seen', 'sqlbn-seen', () => SB.storySeen, () => ({})], ['path', 'sqlbn-path', () => null, () => null]];
   function setExtra(obj) {
     EXTRA.forEach(([k, key, mem, empty]) => {
       if (obj && !(k in obj)) return;

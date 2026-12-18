@@ -128,7 +128,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   // language switch
   await page.click('#langBtn'); await wait(300);
   const nav = await page.$eval('.topnav a[data-nav="learn"]', e => e.textContent);
-  ok('language switch to English', nav === 'Learn', nav);
+  ok('language switch to English', /^\W*Lessons/.test(nav), nav);
   await go('#/learn/join', '.article h1');
   ok('English lesson content', await page.$eval('.article h1', e => e.textContent.startsWith('INNER JOIN')), await page.$eval('.article h1', e => e.textContent));
   await page.screenshot({ path: OUT + '/e2e-english.png' });

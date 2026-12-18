@@ -13,7 +13,7 @@ a.feature:hover { text-decoration: none; border-color: var(--accent); transform:
 .icon-btn.sm { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .btn .badge { font-size: 11px; background: var(--surface-2); border-radius: 999px; padding: 0 6px; }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0; }
 .filter-row .chip { font-family: var(--font); font-size: 14px; padding: 4px 14px; }
 .pbar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); max-width: 420px; }
@@ -91,7 +91,7 @@ details.tryit summary { cursor: pointer; font-weight: 600; color: var(--text-2);
 .viz-chip { font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
 .viz-chip.on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 .viz-chip.off { opacity: .45; cursor: default; }
-.viz-chip.cur { background: var(--accent); border-color: var(--accent); color: #fff; }
+.viz-chip.cur { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .viz-arrow { color: var(--muted); font-size: 12px; }
 .viz-head { display: flex; gap: 10px; align-items: flex-start; }
 .viz-num { flex: none; font-size: 13px; font-weight: 700; color: var(--accent-2); background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; }
@@ -179,7 +179,7 @@ body.tutor-open .tutor-fab { display: none; }
 .tmsg { padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.6; max-width: 92%; overflow-wrap: anywhere; }
 .tmsg p { margin: 0 0 6px; } .tmsg p:last-child { margin: 0; }
 .tmsg ul, .tmsg ol { margin: 4px 0; padding-left: 20px; }
-.tmsg.me { align-self: flex-end; background: var(--accent); color: #fff; }
+.tmsg.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
 :root[data-theme="dark"] .tmsg.me { color: #06281c; }
 .tmsg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
 .tutor-code { margin: 6px 0; }

@@ -115,10 +115,10 @@
   function updateProgressUI() {
     const s = SB.stats();
     $('#progressPill').innerHTML = `⚡ ${n(s.xp)} XP${s.cur ? ` · 🔥${n(s.cur)}` : ''}`;
-    const rl = $('.topnav a[data-nav="review"]'); if (rl) { const d = SB.review.dueCount(); rl.innerHTML = t('review') + (d ? ` <span class="nav-count">${n(d)}</span>` : ''); }
+    SB.nav.badge();
     renderNav();
   }
-  function setActiveTop(name) { $$('.topnav a').forEach(a => a.classList.toggle('active', a.dataset.nav === name)); }
+  const setActiveTop = name => SB.nav.setActive(name);
   function showUpdateBanner() {
     if ($('#updBanner')) return;
     const en = I18N.lang === 'en';
@@ -130,8 +130,7 @@
   }
   SB.showUpdateBanner = showUpdateBanner;
   function chromeText() {
-    const map = { learn: 'learn', practice: 'practice', challenges: 'challenges', jobprep: 'jobprep', mock: 'mock', review: 'review', playground: 'playground', visualize: 'visualizer', explain: 'explainer', theory: 'theoryNav', database: 'database', cheatsheet: 'cheatsheet' };
-    $$('.topnav a').forEach(a => { a.textContent = t(map[a.dataset.nav]); });
+    SB.nav.draw();
     $('#lessonSearch').placeholder = t('searchLessons');
     $('#langBtn').textContent = I18N.lang === 'en' ? 'বাং' : 'EN';
     $('#langBtn').title = I18N.lang === 'en' ? 'বাংলায় দেখুন' : 'View in English';
@@ -507,6 +506,8 @@
     document.body.classList.add('no-sidebar'); currentLessonId = null; setActiveTop('jobprep');
     if (id) return renderJobQuestion(id);
     SB.context = { where: 'job prep list', seed: 'job' };
+    const want = (location.hash.match(/\?cat=(\w+)/) || [])[1]; // পরিকল্পনা থেকে এলে নির্দিষ্ট টপিক
+    if (want && JOB_CATS.some(c => c.id === want)) { store.set('sqlbn-jpcat', want); store.set('sqlbn-jptype', 'all'); history.replaceState(null, '', '#/jobprep'); }
     const cat = store.get('sqlbn-jpcat', 'all'), type = store.get('sqlbn-jptype', 'all');
     const qs = JOB_QUESTIONS.filter(q => (cat === 'all' || q.cat === cat) && (type === 'all' || q.type === type));
     const count = c => JOB_QUESTIONS.filter(q => q.cat === c).length;

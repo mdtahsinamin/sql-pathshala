@@ -17,7 +17,7 @@
 .xp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: none; }
 .xp-step { border-left: 3px solid var(--border); padding: 2px 0 2px 14px; min-width: 0; }
 .xp-step-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
-.xp-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent); color: #fff; align-self: center; }
+.xp-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); align-self: center; }
 .xp-label { font-family: var(--mono, monospace); font-size: 14px; }
 .xp-snip { font-size: 12px; color: var(--text-2); background: var(--surface-2); padding: 1px 6px; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xp-step-b { line-height: 1.75; overflow-wrap: anywhere; }

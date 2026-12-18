@@ -14,7 +14,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
 
   // ডেটা: প্রতিটি লেসনে গল্প ও কার্ড, দুই ভাষায়, এরর শুধু যেখানে ইচ্ছাকৃত
   const bad = await p.evaluate(() => { const o = []; const both = (x, w) => { if (!x || !x.bn || !x.en) o.push(w + ' missing language'); };
-    LESSONS.filter(l => !['review1', 'next'].includes(l.id)).forEach(l => { if (!STORIES[l.id]) o.push(l.id + ' no story'); if (!MEMO[l.id]) o.push(l.id + ' no memo'); });
+    [...LESSONS.filter(l => !['review1', 'next'].includes(l.id)), ...SB.theory.TOPICS.map(t => ({ id: 'th-' + t.id }))].forEach(l => { if (!STORIES[l.id]) o.push(l.id + ' no story'); if (!MEMO[l.id]) o.push(l.id + ' no memo'); });
     Object.entries(STORIES).forEach(([id, st]) => { st.forEach((s, i) => { both(s.t, id + i); both(s.s, id + i); }); SB.buildStory(id).forEach((x, i) => { if (!!x.error !== !!(x.st.fail || x.st.after)) o.push(`${id}#${i + 1} ${x.error || 'expected an error'}`); if (x.st.guess && !x.result) o.push(id + i + ' guess without result'); }); });
     Object.entries(MEMO).forEach(([id, m]) => { ['ask', 'def', 'trick', 'trap'].forEach(k => both(m[k], id + k)); if (!m.say) o.push(id + ' say'); }); return o; });
   ok('every lesson has a valid story + memo', !bad.length, bad.slice(0, 5).join(' | '));
@@ -41,7 +41,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   ok('deleted rows shown struck out', (await p.$$('tr.gone')).length === 3);
   await click('[data-st="play"]');
   ok('play moves on by itself', await p.waitForFunction(() => document.querySelector('[data-st-go="2"]').className === 'cur', { timeout: 20000 }).then(() => true, () => false));
-  await go('#/see', '.ps-hub-card'); ok('hub lists all stories', (await p.$$('.ps-hub-card')).length === 33);
+  await go('#/see', '.ps-hub-card'); ok('hub lists all stories', (await p.$$('.ps-hub-card')).length === 42);
 
   await go('#/cards/null', '#fc');
   ok('opens the requested card', /NULL/.test(await txt('#fc h2')) && !(await p.$('.fc-def')));

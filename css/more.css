@@ -37,7 +37,7 @@ a.hx-card:hover { text-decoration: none; border-color: var(--accent); }
 .th-tool-in input, .th-tool-in textarea { font-family: var(--mono, monospace); font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
 .th-res { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); line-height: 1.8; }
 .th-nf { margin-top: 6px; font-weight: 700; }
-.th-nfb { display: inline-block; padding: 1px 12px; border-radius: 999px; background: var(--accent); color: #fff; }
+.th-nfb { display: inline-block; padding: 1px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
 .th-quiz { margin-top: 30px; }
 /* তুলনা */
 .cmp h4 { margin: 16px 0 6px; }
