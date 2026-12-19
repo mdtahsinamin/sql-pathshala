@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const { $, $$, esc, store, pick } = SB, L = window.LECT;
-  const { T, N, question, answer, spoken, code, asked, grade, graded, state, ALL, BY } = SB.lecturer.kit;
+  const { T, N, question, answer, spoken, given, asked, grade, graded, state, ALL, BY } = SB.lecturer.kit;
   const RUN = 'sqlbn-lect-exam', HIST = 'sqlbn-lect-exam-h', PER_MARK = 1.5; // মিনিট
   const PAPERS = {
     line: { icon: '⚡', t: ['এক লাইনের পেপার', 'One-line paper'], d: ['৩০টি ছোট প্রশ্ন: CSE, কৃষি, গবেষণা, সাধারণ জ্ঞান। BAU-র প্রশ্নের ধাঁচ।', '30 short questions: CSE, agriculture, research and general knowledge, in the style of the BAU paper.'], plan: [[30, 1]] },
@@ -67,7 +67,7 @@
     const done = () => Object.values(run.ans).filter(Boolean).length;
     $('#app').innerHTML = `<div class="page lect exam"><div class="ex-top"><b id="exT" role="timer"></b><span id="exN"></span><button class="btn primary" id="exEnd">${T('জমা দাও', 'Hand in')}</button></div>
       <div class="ex-sheet"><header><h1>${T('লিখিত মক পরীক্ষা', 'Written Mock Exam')}</h1><p>${T(...P.t)} · ${T('পূর্ণমান', 'Full marks')} ${N(full(run))} · ${T('সময়', 'Time')} ${N(run.mins)} ${T('মিনিট', 'minutes')}</p></header>
-      ${groups(run).map((g, k) => `<h2>${groupTitle(g, k)}</h2><ol start="${g.at[0] + 1}">${g.at.map(i => { const q = BY[run.items[i].key].q; return `<li><div lang="en">${question(q)}</div>${q.code ? code(q.code) : ''}${g.m === 1 ? `<input data-a="${i}" value="${esc(run.ans[i] || '')}" autocomplete="off" aria-label="${T('উত্তর', 'Answer')} ${i + 1}" placeholder="${T('এখানে লেখো, বা খাতায়', 'Type here, or use paper')}">` : `<label class="ex-done"><input type="checkbox" data-a="${i}" ${run.ans[i] ? 'checked' : ''}> ${T('খাতায় লেখা শেষ', 'Written on paper')}</label>`}</li>`; }).join('')}</ol>`).join('')}</div></div>`;
+      ${groups(run).map((g, k) => `<h2>${groupTitle(g, k)}</h2><ol start="${g.at[0] + 1}">${g.at.map(i => { const q = BY[run.items[i].key].q; return `<li><div lang="en">${question(q)}</div>${given(q)}${g.m === 1 ? `<input data-a="${i}" value="${esc(run.ans[i] || '')}" autocomplete="off" aria-label="${T('উত্তর', 'Answer')} ${i + 1}" placeholder="${T('এখানে লেখো, বা খাতায়', 'Type here, or use paper')}">` : `<label class="ex-done"><input type="checkbox" data-a="${i}" ${run.ans[i] ? 'checked' : ''}> ${T('খাতায় লেখা শেষ', 'Written on paper')}</label>`}</li>`; }).join('')}</ol>`).join('')}</div></div>`;
     const count = () => { $('#exN').textContent = `${N(done())}/${N(run.items.length)} ${T('লেখা', 'done')}`; };
     const tick = () => {
       const t = $('#exT'); if (!t) return clearInterval(clock); const s = Math.max(0, Math.round((end - Date.now()) / 1000));
@@ -89,7 +89,7 @@
     $('#app').innerHTML = `<div class="page lect exam"><div class="ex-top"><b id="exS"></b><span id="exN"></span><button class="btn primary" id="exFin" disabled>${T('ফলাফল দেখো', 'See the result')}</button></div>
       <h1>${T('এবার নম্বর দাও', 'Now mark yourself')}</h1><p class="lead">${T(...P.t)}</p>
       <div class="callout info">${T('পরীক্ষকের চোখে দেখো। বড় প্রশ্নে নম্বর ভাগ করো: সংজ্ঞা, ছবি বা টেবিল, উদাহরণ বা অঙ্ক, শেষ কথা। একটা বাদ গেলে সেটুকু কাটো।', 'Look at it as an examiner would. Split the marks of a long answer: definition, figure or table, example or working, conclusion. Take marks off for a missing part.')}</div>
-      ${run.items.map((it, i) => { const { q, kind, s } = BY[it.key]; return `<article class="ex-m" data-i="${i}"><h2 lang="en"><span>${N(i + 1)}</span> ${question(q)}</h2><p class="lx-meta"><span>${s.icon} ${esc(pick(s.title))}</span>${asked(q)}</p>${q.code ? code(q.code) : ''}
+      ${run.items.map((it, i) => { const { q, kind, s } = BY[it.key]; return `<article class="ex-m" data-i="${i}"><h2 lang="en"><span>${N(i + 1)}</span> ${question(q)}</h2><p class="lx-meta"><span>${s.icon} ${esc(pick(s.title))}</span>${asked(q)}</p>${given(q)}
         ${it.m === 1 ? `<p class="ex-you"><b>${T('তুমি লিখেছিলে', 'You wrote')}:</b> ${run.ans[i] ? esc(run.ans[i]) : `<span class="muted">${T('কিছু লেখোনি', 'nothing')}</span>`}</p>` : ''}
         ${kind === 'written' ? `<details ${run.got[i] === undefined ? 'open' : ''}><summary>${T('মডেল উত্তর', 'Model answer')}</summary>${answer(q)}</details>` : spoken(q)}
         <div class="ex-g" role="group" aria-label="${T('নম্বর', 'Marks')}"><span>${T('নম্বর', 'Marks')}</span>${SCALE[it.m].map(v => `<button class="chip ${run.got[i] === v ? 'on' : ''}" aria-pressed="${run.got[i] === v}" data-g="${v}">${N(v)}</button>`).join('')}<span>/ ${N(it.m)}</span></div></article>`; }).join('')}</div>`;

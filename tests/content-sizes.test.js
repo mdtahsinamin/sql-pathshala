@@ -21,9 +21,9 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   // practice set on a DDL topic: solve one
   await go('#/learn/drop/practice', '#practiceSet .ps-card');
   ok('drop topic shows 10 cards', (await p.$$('#practiceSet .ps-card')).length === 10);
-  await p.click('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]'); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
+  await p.$eval('#practiceSet .ps-card:nth-child(1) .ps-head [data-open]', e => e.click()); await p.waitForSelector('.ps-card.open .pr-editor .CodeMirror', { timeout: 20000 }); await wait(150);
   await p.evaluate(() => SB.activeEditor.setValue('DROP TABLE newsletter;'));
-  await p.click('#practiceSet .ps-card.open .toolbar > [data-act="run"]'); await wait(200);
+  await p.$eval('#practiceSet .ps-card.open .toolbar > [data-act="run"]', e => e.click()); await wait(200);
   ok('DDL practice checked correct', await p.$eval('#practiceSet .ps-card:nth-child(1)', e => e.classList.contains('solved')));
 
   // challenges page: search + topic filter
@@ -41,7 +41,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   // solve a new challenge
   await go('#/challenges/ct-fibonacci', '.pr-editor .CodeMirror');
   await p.evaluate(() => SB.activeEditor.setValue('WITH RECURSIVE f(n, a, b) AS (SELECT 1, 0, 1 UNION ALL SELECT n + 1, b, a + b FROM f WHERE n < 10) SELECT a FROM f;'));
-  await p.click('.toolbar > [data-act="run"]'); await wait(200);
+  await p.$eval('.toolbar > [data-act="run"]', e => e.click()); await wait(200);
   ok('new challenge solvable', await p.$eval('.pr-status', e => e.className.includes('ok')));
 
   // job prep English-first
@@ -53,12 +53,12 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   await go('#/jobprep', '.jp-item');
   const first = await p.$eval('.jp-item .jp-q', e => e.textContent);
   ok('job list in English', /^Write an SQL statement/.test(first), first.slice(0, 60));
-  await p.click('#langBtn'); await wait(200);
+  await p.$eval('#langBtn', e => e.click()); await wait(200);
   await go('#/jobprep/j-2nd-max', '.exam-q');
   ok('English mode hides Bangla line', !(await p.$('.exam-q .q-bn')));
-  await p.click('#langBtn'); await wait(200);
+  await p.$eval('#langBtn', e => e.click()); await wait(200);
   // mock uses English job wording
-  await go('#/mock', '.mock-presets'); await p.click('[data-preset="govt"]'); await p.waitForSelector('#mockQ');
+  await go('#/mock', '.mock-presets'); await p.$eval('[data-preset="govt"]', e => e.click()); await p.waitForSelector('#mockQ');
   ok('govt mock has 20 questions', (await p.$$('.pn')).length === 20);
   await p.goto(BASE + '#/mock', { waitUntil: 'networkidle0' });
   await p.evaluate(() => localStorage.removeItem('sqlbn-mock-active'));

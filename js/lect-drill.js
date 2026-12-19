@@ -23,6 +23,8 @@
   const pic = (txt, dir) => { const g = parseGraph(txt, dir); g.weighted = true; return `<div class="dr-fig">${SB.graphHTML(draw(g, () => '', () => (dir ? 'arrow' : '')))}</div>`; };
   const distField = g => [{ l: ['A থেকে B C D E F-এর দূরত্ব', 'Distances from A to B C D E F'], a: g.split(' ').slice(1).map(x => x.split('=')[1]).join(' '), hint: '3 2 8 10 13' }];
 
+  const decide = rej => ({ l: ['সিদ্ধান্ত: reject / do not reject', 'Decision: reject / do not reject'], a: rej ? 'reject' : 'do not reject', ok: s => (rej ? /^REJECT( H0)?$/ : /^(DO NOT|DON'T|FAIL TO|NOT) REJECT( H0)?$/).test(s) });
+
   // প্রতিটি ধরন: নাম, কী করতে হবে, gen() → { q, show, f: ঘর, lab | how }
   const KINDS = {
     subnet: { t: 'Subnetting', gen() {
@@ -58,12 +60,27 @@
       return { q: ['Even parity, (7, 4) code, parity বিট ১, ২, ৪ নম্বরে।', 'Even parity, (7, 4) code, parity bits at positions 1, 2 and 4.'], show: tbl([['', ''], [T('এই ডেটা encode করো', 'Encode this data'), d], [T('গ্রাহক এটা পেল, একটা বিট ভুল', 'The receiver got this, with one wrong bit'), bad]]),
         how: `p1 = d3 ⊕ d5 ⊕ d7 = ${d2[2]} ⊕ ${d2[4]} ⊕ ${d2[6]} = ${d2[0]}\np2 = d3 ⊕ d6 ⊕ d7 = ${d2[2]} ⊕ ${d2[5]} ⊕ ${d2[6]} = ${d2[1]}\np4 = d5 ⊕ d6 ⊕ d7 = ${d2[4]} ⊕ ${d2[5]} ⊕ ${d2[6]} = ${d2[3]}\ncodeword = ${c}\n\n${[1, 2, 4].map(p => `check ${p}: ${e & p ? 'fails' : 'passes'}`).join(', ')}\nwrong bit = ${[1, 2, 4].filter(p => e & p).join(' + ')}${[1, 2, 4].includes(e) ? '' : ' = ' + e}`, f: [{ l: ['Codeword', 'Codeword'], a: c, raw: true }, { l: ['কত নম্বর বিট ভুল?', 'Which bit is wrong?'], a: e }] };
     } },
+    anova: { t: 'One-way ANOVA', gen() {
+      let m, d, G, ssb, ssw, F;
+      do { m = [rnd(12, 40), rnd(12, 40), rnd(12, 40)]; d = [rnd(1, 4), rnd(1, 4), rnd(1, 4)]; G = (m[0] + m[1] + m[2]) / 3; ssb = 3 * m.reduce((s, x) => s + (x - G) ** 2, 0); ssw = 2 * d.reduce((s, x) => s + x * x, 0); F = ssb / 2 / (ssw / 6); } while (!Number.isInteger(G) || F > 60 || F < .2 || Math.abs(F - 5.14) < .4);
+      const g = m.map((x, i) => { const v = [x - d[i], x, x + d[i]]; return [v[rnd(0, 2)]].concat(v).filter((y, j, a) => a.indexOf(y) === j); }), rej = F > 5.14; F = +F.toFixed(2);
+      return { q: ['তিন দলের গড় কি আলাদা? α = 0.05, **F(0.05; 2, 6) = 5.14**।', 'Do the three group means differ? α = 0.05, **F(0.05; 2, 6) = 5.14**.'], show: tbl([['Group', '1', '2', '3'], ...g.map((r, i) => ['ABC'[i], ...r])]),
+        how: `means = ${m.join(', ')}; grand mean = ${G}\nSS(between) = 3 x [${m.map(x => `(${x} - ${G})^2`).join(' + ')}] = ${ssb}\nSS(within)  = ${d.map(x => 2 * x * x).join(' + ')} = ${ssw}\nMS(between) = ${ssb} / 2 = ${ssb / 2}\nMS(within)  = ${ssw} / 6 = ${+(ssw / 6).toFixed(3)}\nF = ${F} ${rej ? '>' : '<'} 5.14, so ${rej ? 'reject H0' : 'do not reject H0'}`,
+        f: [{ l: ['SS (between)', 'SS (between)'], a: ssb }, { l: ['SS (within)', 'SS (within)'], a: ssw }, { l: ['F (২ দশমিক)', 'F (2 decimals)'], a: F }, decide(rej)] };
+    } },
+    ttest: { t: 't-test', gen() {
+      const [k, c] = one([[3, 2.306], [4, 2.131], [5, 2.064]]), nn = k * k, se = one([.5, 1, 1.5, 2, 3]), mu = rnd(30, 90); let t; do { t = rnd(-16, 16) / 4; } while (Math.abs(Math.abs(t) - c) < .15 || !t);
+      const x = +(mu + t * se).toFixed(3), sd = k * se, rej = Math.abs(t) > c;
+      return { q: [`H₀: μ = **${mu}**, দুই দিকের পরীক্ষা, α = 0.05, critical t = **${c}**।`, `H₀: μ = **${mu}**, two-sided test, α = 0.05, critical t = **${c}**.`], show: tbl([['n', 'x̄', 's'], [nn, x, sd]]),
+        how: `SE = s / sqrt(n) = ${sd} / ${k} = ${se}\nt = (${x} - ${mu}) / ${se} = ${t}\ndf = ${nn} - 1 = ${nn - 1}\n|t| = ${Math.abs(t)} ${rej ? '>' : '<'} ${c}, so ${rej ? 'reject H0' : 'do not reject H0'}`,
+        f: [{ l: ['Standard error', 'Standard error'], a: se }, { l: ['t', 't'], a: t }, { l: ['Degrees of freedom', 'Degrees of freedom'], a: nn - 1 }, decide(rej)] };
+    } },
     base: { t: 'Number system', gen() {
       const x = rnd(40, 255), k = rnd(5, 100), b = bits(k, 8), inv = b.replace(/./g, c => (c === '0' ? '1' : '0')), tc = bits(256 - k, 8);
       return { q: [`দশমিক **${x}**-কে রূপান্তর করো, আর −${k}-কে ৮ বিটের two's complement-এ লেখো।`, `Convert decimal **${x}**, and write −${k} in 8-bit two's complement.`], show: '', how: `${x} = ${bits(x, 1)} (binary) = ${x.toString(8)} (octal) = ${x.toString(16).toUpperCase()} (hex)\n\n+${k} = ${b}\ninvert = ${inv}\nadd 1  = ${tc}`, f: [{ l: ['Binary', 'Binary'], a: bits(x, 1), bin: true }, { l: ['Octal', 'Octal'], a: x.toString(8), raw: true }, { l: ['Hexadecimal', 'Hexadecimal'], a: x.toString(16).toUpperCase(), raw: true }, { l: [`−${k}, two's complement`, `−${k}, two's complement`], a: tc, raw: true }] };
     } }
   };
-  const GROUPS = [['নেটওয়ার্ক', 'Networking', 'subnet crc hamming'], ['Operating System', 'Operating systems', 'cpu page banker'], ['গ্রাফ', 'Graphs', 'mst dijkstra bellman'], ['গাছ', 'Trees', 'bst avl heap'], ['সংখ্যা', 'Numbers', 'base']];
+  const GROUPS = [['নেটওয়ার্ক', 'Networking', 'subnet crc hamming'], ['Operating System', 'Operating systems', 'cpu page banker'], ['গ্রাফ', 'Graphs', 'mst dijkstra bellman'], ['গাছ', 'Trees', 'bst avl heap'], ['সংখ্যা', 'Numbers', 'base'], ['পরিসংখ্যান', 'Statistics', 'ttest anova']];
 
   // ═══════════ উত্তর মেলানো ═══════════
   const latin = s => s.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[−–]/g, '-');

@@ -31,12 +31,14 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
         // ল্যাবের বাইরের তিনটা আলাদা পদ্ধতিতে
         if (id === 'crc') { const g = p.q[1].match(/\*\*(\d+)/)[1]; if (mod(p.f[1].a, g) !== 0 || p.f[0].a.length !== g.length - 1) out.push('crc ' + p.f[1].a); }
         if (id === 'hamming') { const syn = s => [...s].reduce((x, b, i) => (b === '1' ? x ^ (i + 1) : x), 0), got = p.show.match(/\d{7}/)[0], d = p.show.match(/<td>(\d{4})</)[1], c = p.f[0].a; if (syn(c) !== 0 || syn(got) !== p.f[1].a || c[2] + c[4] + c[5] + c[6] !== d) out.push('hamming ' + c); }
+        if (id === 'anova') { const g = [...p.show.matchAll(/<tr><td>[ABC]<\/td>(.*?)<\/tr>/g)].map(x => [...x[1].matchAll(/>(\d+)</g)].map(y => +y[1])), all = g.flat(), G = all.reduce((a, b) => a + b) / 9, tot = all.reduce((a, b) => a + (b - G) ** 2, 0); if (all.length !== 9 || Math.abs(tot - p.f[0].a - p.f[1].a) > 1e-6 || Math.abs((tot - p.f[1].a) / 2 / (p.f[1].a / 6) - p.f[2].a) > .006 || (p.f[2].a > 5.14) !== (p.f[3].a === 'reject')) out.push('anova ' + all); }
+        if (id === 'ttest') { const [nn, x, sd] = [...p.show.matchAll(/<td>([\d.]+)</g)].map(y => +y[1]), mu = +p.q[1].match(/\*\*(\d+)/)[1], c = +p.q[1].match(/t = \*\*([\d.]+)/)[1], t = (x - mu) / (sd / Math.sqrt(nn)); if (Math.abs(t - p.f[1].a) > .01 || p.f[2].a !== nn - 1 || (Math.abs(t) > c) !== (p.f[3].a === 'reject')) out.push('ttest ' + t); }
         if (id === 'base') { const x = +p.q[1].match(/\*\*(\d+)/)[1], k = +p.q[1].match(/−(\d+)/)[1]; if (parseInt(p.f[0].a, 2) !== x || parseInt(p.f[1].a, 8) !== x || parseInt(p.f[2].a, 16) !== x || parseInt(p.f[3].a, 2) - 256 !== -k) out.push('base ' + x); }
       } });
       if (!right({ a: 3.25 }, '৩.২৫') || !right({ a: -2 }, '−2')) out.push('Bangla digits or the minus sign refused');
       return out;
     });
-    ok('13 kinds × 25 random problems: right answers accepted, wrong ones refused', !bad.length, bad.slice(0, 4).join(' | '));
+    ok('15 kinds × 25 random problems: right answers accepted, wrong ones refused', !bad.length, bad.slice(0, 4).join(' | '));
     await p.go('#/lecturer/drill', '#drForm'); ok('opens with subnetting', /Subnetting/.test(await p.txt('.chip.on')));
     const solve = wrong => p.evaluate(w => { const addr = document.querySelector('.dr-big').textContent, a = SB.lab.run('subnet', addr).answer, v = [a['Subnet mask'], a['Network ID'], a['First host'], a['Last host'], a.Broadcast, a.Hosts]; [...document.querySelectorAll('#drForm [data-f]')].forEach((x, i) => { x.value = w && i === 4 ? '1.1.1.1' : v[i]; }); document.querySelector('#drForm .primary').click(); }, wrong);
     await solve(false); ok('all right: message and score', /সব ঠিক/.test(await p.txt('.dr-msg')) && /১\/১/.test(await p.txt('.dr-score')) && (await p.$$('#drForm input.ok')).length === 6);
@@ -44,7 +46,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     await p.hit('#drNew'); await solve(true); ok('one wrong box is marked', (await p.$$('#drForm input.no')).length === 1 && /১\/২/.test(await p.txt('.dr-score')));
     await p.hit('#drShow'); await p.waitForSelector('#drLab .st-res table'); ok('solution: answers and steps', (await p.$$('.dr-ans div')).length === 6);
     await p.hit('#drNew'); await p.hit('#drShow'); await solve(false); ok('looking first does not count as right', /১\/৩/.test(await p.txt('.dr-score')));
-    for (const k of ['dijkstra', 'bellman', 'cpu', 'banker', 'crc', 'hamming', 'base', 'avl']) { await p.go('#/lecturer/drill/' + k, '#drForm'); await p.waitForFunction(x => document.querySelector('.chip.on').getAttribute('href').endsWith(x), {}, k); await p.hit('#drShow'); await new Promise(r => setTimeout(r, 300)); await (await p.$('#drCard')).screenshot({ path: `${OUTDIR}/drill-${k}.png` }); }
+    for (const k of ['dijkstra', 'bellman', 'cpu', 'banker', 'crc', 'hamming', 'base', 'avl', 'anova', 'ttest']) { await p.go('#/lecturer/drill/' + k, '#drForm'); await p.waitForFunction(x => document.querySelector('.chip.on').getAttribute('href').endsWith(x), {}, k); await p.hit('#drShow'); await new Promise(r => setTimeout(r, 300)); await (await p.$('#drCard')).screenshot({ path: `${OUTDIR}/drill-${k}.png` }); }
   };
 
   const exam = async () => {
@@ -84,14 +86,14 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     await p.go('#/lecturer/demo', '.ps-hub-card'); ok('demo hub', (await p.$$('.ps-hub-card')).length === 5);
     await p.go('#/lecturer/demo/recursion', '.dm-plan'); await p.hit('#dmGo'); await p.waitForFunction(() => document.querySelector('#dmT').textContent !== '০:০০'); ok('rehearsal clock marks the current part', (await p.$$('.dm-plan li.now')).length === 1); await p.screenshot({ path: OUTDIR + '/demo.png', fullPage: true });
     await p.hit('#dmReset'); ok('clock resets', await p.txt('#dmT') === '০:০০' && !(await p.$('li.now')));
-    await p.go('#/lecturer/formulas', '.fs'); ok('formula sheet', (await p.$$('.fs section')).length === 8 && (await p.$$('.fs tr')).length > 60); await p.screenshot({ path: OUTDIR + '/formulas.png', fullPage: true });
+    await p.go('#/lecturer/formulas', '.fs'); ok('formula sheet', (await p.$$('.fs section')).length === 9 && (await p.$$('.fs tr')).length > 60); await p.screenshot({ path: OUTDIR + '/formulas.png', fullPage: true });
     const sheet = async () => { await p.evaluate(() => document.fonts.ready); const d = await p.pdf({ path: OUTDIR + '/formulas.pdf', format: 'A4', printBackground: true, margin: { top: '13mm', bottom: '13mm', left: '13mm', right: '13mm' } }); return (Buffer.from(d).toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length; };
     await p.go('#/print/lec-formulas', '.print-doc .fs'); const pages = await sheet(); ok('formula sheet prints on one A4 page', pages === 1, pages + ' pages');
     await p.go('#/print/lec-demo', '.print-doc .dm-plan'); ok('lesson plans print', (await p.$$('.print-doc .dm-plan')).length === 5);
     await p.go('#/lecturer', '.lect-go'); ok('hub links to the six tools', (await p.$$('.lect-go a')).length === 6); await p.screenshot({ path: OUTDIR + '/lect-hub2.png' });
   };
 
-  const PAGES = [['#/lecturer', '.lect-go'], ['#/lecturer/exam', '.ex-papers'], ['#/lecturer/drill/banker', '#drForm'], ['#/lecturer/drill/crc', '#drForm'], ['#/lecturer/demo/subnetting', '.dm-plan'], ['#/lecturer/formulas', '.fs'], ['#/lecturer/comp', '.lx'], ['#/lecturer/num', '.lx'], ['#/lecturer/new', '.lx']];
+  const PAGES = [['#/lecturer', '.lect-go'], ['#/lecturer/exam', '.ex-papers'], ['#/lecturer/drill/banker', '#drForm'], ['#/lecturer/drill/crc', '#drForm'], ['#/lecturer/demo/subnetting', '.dm-plan'], ['#/lecturer/formulas', '.fs'], ['#/lecturer/comp', '.lx'], ['#/lecturer/num', '.lx'], ['#/lecturer/new', '.lx'], ['#/lecturer/sec', '.lx'], ['#/lecturer/rs', '.lx'], ['#/lecturer/db', '.lx'], ['#/lecturer/net', '.lx'], ['#/lecturer/asked', '[data-paper]']];
   const look = async () => {
     await Promise.all(['light', 'dark'].map(async th => {
       const p = await open(D, th), low = [];

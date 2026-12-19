@@ -100,6 +100,10 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     // লেখা SQL-এর ফল
     const sql = await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.sql).filter(i => { const db = new SB.SQL.Database(); try { db.exec('PRAGMA foreign_keys = ON'); const r = db.exec(i.q.sql).pop(); return JSON.stringify([r.columns, ...r.values.map(v => v.map(x => String(typeof x === 'number' ? Math.round(x * 100) / 100 : x)))]) !== JSON.stringify(i.q.rs); } finally { db.close(); } }).map(i => i.q.q.slice(0, 40)));
     ok('every SQL answer returns the printed result', !sql.length, sql.join(' | '));
+    const many = await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.qs).flatMap(i => { const db = new SB.SQL.Database(); try { db.exec(i.q.setup); return i.q.qs.filter(([, s, rs]) => { const r = db.exec(s).pop(); return JSON.stringify([r.columns, ...r.values.map(v => v.map(x => String(typeof x === 'number' ? Math.round(x * 100) / 100 : x)))]) !== JSON.stringify(rs); }).map(x => i.q.q.slice(0, 30) + x[0]); } finally { db.close(); } }));
+    ok('multi-part SQL answers return the printed results', !many.length, many.join(' | '));
+    const neg = await p.evaluate(() => { const db = new SB.SQL.Database(), q = SB.lecturer.ALL.find(i => /ACID properties with a bank/.test(i.q.q)).q; db.exec(q.sql); try { db.exec('UPDATE Savings_Accounts SET current_balance = current_balance - 500 WHERE account_no = 1'); return false; } catch (e) { return /CHECK/.test(e.message); } });
+    ok('the CHECK constraint really stops a negative balance', neg);
     const labs = await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.lab).filter(i => { try { return !SB.lab.run(i.q.lab[0], i.q.lab[1]).steps.length; } catch (e) { return true; } }).length);
     ok('every lab link works', !labs);
   };
@@ -107,8 +111,8 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const pages = async () => {
     const p = await open(D);
     await p.go('#/lecturer', '.hot');
-    ok('hub: 22 subjects, 13 ranked topics', (await p.$$('.lect .ps-hub-card')).length === 22 && (await p.$$('.hot li')).length === 13);
-    ok('topics sorted by how often they came', await p.evaluate(() => { const a = [...document.querySelectorAll('.hot-b i')].map(x => parseFloat(x.style.width)); return a.every((v, i) => !i || a[i - 1] >= v) && a[0] > 80; }));
+    ok('hub: 25 subjects, 14 ranked topics', (await p.$$('.lect .ps-hub-card')).length === 25 && (await p.$$('.hot li')).length === 14);
+    ok('topics sorted by how often they came', await p.evaluate(() => { const a = [...document.querySelectorAll('.hot-b i')].map(x => parseFloat(x.style.width)); return a.every((v, i) => !i || a[i - 1] >= v) && Math.abs(a[0] - 100 * Math.max(...window.LECT_HOT.map(h => h.p.length)) / window.LECT_PAPERS.length) < 1 && window.LECT_HOT.every(h => new Set(h.p).size === h.p.length && h.p.every(x => window.LECT_PAPERS.includes(x))); }));
     await p.screenshot({ path: OUTDIR + '/lect-hub.png', fullPage: true });
     const gone = await p.evaluate(() => [...document.querySelectorAll('#app a[href^="#/"]')].map(a => a.getAttribute('href').split('/')).filter(h => h[1] === 'lecturer' && h[2] && !['asked', 'sim', 'exam', 'drill', 'demo', 'formulas'].includes(h[2]) && !LECT.some(s => s.id === h[2])).length); ok('hub links are real', !gone);
     await p.go('#/lecturer/ds', '.lx'); await p.hit('.lx summary');
@@ -118,6 +122,9 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     ok('"study again" goes to Review', await p.evaluate(k => SB.review.keys().includes(k) && SB.review.dueKeys().includes(k), key));
     await p.hit('.lx [data-lx="ok"]'); ok('"I know it" is counted and closes the card', await p.evaluate(() => document.getElementById('lxHow').textContent.includes(SB.n(1) + '/' + SB.n(LECT.find(s => s.id === 'ds').written.length)) && !document.querySelector('.lx').open));
     await p.go('#/lecturer/ds/viva', '.lx-fu'); ok('viva tab', (await p.$$('.lx')).length === await p.evaluate(() => LECT.find(s => s.id === 'ds').viva.length));
+    await p.go('#/lecturer/asked', '[data-paper]');
+    const per = await p.evaluate(() => { const bad = []; [...document.querySelectorAll('[data-paper]')].map(b => b.dataset.paper).filter(Boolean).forEach(x => { [...document.querySelectorAll('[data-paper]')].find(b => b.dataset.paper === x).click(); const n = document.querySelectorAll('.lx').length; if (!n || n !== SB.lecturer.ALL.filter(i => (i.q.u || '').split(', ').includes(x)).length || document.querySelector('.chip.on').dataset.paper !== x) bad.push(x); }); document.querySelector('[data-paper=""]').click(); return bad; });
+    ok('asked-before list can be narrowed to one exam', !per.length, per.join());
     await p.go('#/lecturer/asked', '.lx-u'); ok('asked-before list', (await p.$$('.lx')).length === await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.u).length) && (await p.$$('.lx')).length > 50, String((await p.$$('.lx')).length));
     await p.go('#/review', '.page'); ok('review page shows it', /Data Structure/.test(await p.txt('#app')));
     const ex = await p.evaluate(() => { const v = []; SB.extraPools.forEach(f => f(c => c === 'cselect', [], [], v)); return v.length && v.every(k => { const r = SB.extraResolvers.lec(k); return r && r.kind === 'viva' && r.explain.bn.length > 40; }); }); ok('mock test can use them', ex);
