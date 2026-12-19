@@ -59,7 +59,43 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
       return out;
     });
     ok('120 random problems agree with a second method', !bad.length, bad.slice(0, 3).join(' | '));
-    const msg = await p.evaluate(() => [['kruskal', 'A B C D'], ['bfs', ''], ['dijkstra', 'A B -3'], ['bst', 'x y'], ['subnet', '300.1.1.1/24'], ['subnet', '10.0.0.1/31'], ['sjf', '0'], ['lru', '1 2 f=9'], ['prim', 'A A 2'], ['bfs', 'A B, B A']].filter(([t, v]) => { try { SB.lab.TOOLS[t][1](v); return true; } catch (e) { return !e.lab; } }).map(x => x.join(':')));
+    // অংশ ২-এর টুলগুলো: এলোমেলো ডেটায় অন্য পদ্ধতির সাথে মেলানো
+    const bad2 = await p.evaluate(() => {
+      const out = [], rnd = k => Math.floor(Math.random() * k), run = SB.lab.run, tally = {}, see = k => { tally[k] = (tally[k] || 0) + 1; };
+      for (let z = 0; z < 200; z++) {
+        // Bellman–Ford ↔ Floyd–Warshall (একমুখী, ঋণাত্মক দামসহ)
+        const V = 'ABCDEF'.slice(0, 3 + rnd(4)).split(''), E = []; V.forEach(a => V.forEach(c => { if (a !== c && Math.random() < .4 && E.length < 20) E.push([a, c, rnd(13) - 3]); }));
+        if (E.length) {
+          const used = [...new Set(E.flatMap(e => [e[0], e[1]]))].sort(), s = used[rnd(used.length)], d = {}; used.forEach(a => used.forEach(c => { d[a + c] = a === c ? 0 : Infinity; })); E.forEach(([a, c, w]) => { d[a + c] = w; });
+          used.forEach(k => used.forEach(i => used.forEach(j => { d[i + j] = Math.min(d[i + j], d[i + k] + d[k + j]); })));
+          const neg = used.some(v => d[v + v] < 0 && d[s + v] < Infinity), txt = E.map(e => e.join(' ')).join(', '), r = run('bellman', txt, s), want = neg ? 'negative cycle' : used.map(v => `${v}=${d[s + v] === Infinity ? '∞' : d[s + v]}`).join(' ');
+          see(neg ? 'cycle' : 'paths'); if (r.answer !== want || (neg && !(r.sum < 0))) out.push(`bellman ${s}: ${txt}`);
+          // Degree
+          const U = E.filter(([a, c], i) => !E.some(([x, y], j) => j < i && x === c && y === a)), deg = {}; U.forEach(([a, c]) => [a, c].forEach(v => { deg[v] = (deg[v] || 0) + 1; }));
+          const g = run('degree', U.map(e => e[0] + e[1]).join(', ')); if (g.answer !== Object.values(deg).sort((x, y) => y - x).join(' ') || g.sum !== 2 * U.length || g.odd % 2) out.push('degree ' + U);
+        }
+        // Havel–Hakimi ↔ Erdős–Gallai, আর আঁকা গ্রাফটা সত্যি ওই degree দেয় কিনা
+        const D = Array.from({ length: 2 + rnd(7) }, () => rnd(6)), S = [...D].sort((x, y) => y - x), sum = a => a.reduce((x, y) => x + y, 0);
+        const eg = sum(S) % 2 === 0 && S.every((_, i) => sum(S.slice(0, i + 1)) <= (i + 1) * i + sum(S.slice(i + 1).map(x => Math.min(x, i + 1)))), h = run('havel', D.join(' ')); see(eg ? 'graphical' : 'not');
+        if ((h.answer === 'graphical') !== eg) out.push('havel ' + D); if (eg) { const c = D.map((_, i) => h.edges.filter(e => e.includes('v' + (i + 1))).length); if (c.join() !== D.join() || new Set(h.edges.map(e => [...e].sort().join())).size !== h.edges.length) out.push('havel graph ' + D); }
+        // Sorting: ফল, আর bubble/insertion-এর বদল = inversion সংখ্যা
+        const A = Array.from({ length: 1 + rnd(10) }, () => rnd(30)), sorted = [...A].sort((x, y) => x - y).join(' '), inv = A.reduce((t, x, i) => t + A.slice(i + 1).filter(y => y < x).length, 0), most = A.length * (A.length - 1) / 2;
+        ['bubble', 'selection', 'insertion', 'merge', 'quick'].forEach(k => { const r = run(k, A.join(' ')); if (r.answer !== sorted || r.cmp > most || (/bubble|insertion/.test(k) && r.mv !== inv) || (k === 'selection' && r.cmp !== most)) out.push(k + ' ' + A); });
+        // Searching
+        const B = [...new Set(A)], key = rnd(30), L = run('linear', B.join(' ') + ' k=' + key), Q = run('binary', B.join(' ') + ' k=' + key); if (L.answer !== B.indexOf(key) || Q.answer !== [...B].sort((x, y) => x - y).indexOf(key) || Q.cmp > Q.worst || L.cmp > L.worst) out.push(`search ${B} k=${key}`);
+        // Banker ↔ সব ক্রম চেষ্টা করে দেখা
+        const K = 1 + rnd(3), P = Array.from({ length: 2 + rnd(3) }, () => { const m = Array.from({ length: K }, () => rnd(7)); return { m, a: m.map(x => rnd(x + 1)) }; }), av = Array.from({ length: K }, () => rnd(4)), can = (w, left) => !left.length || left.some(p => p.m.every((x, r) => x - p.a[r] <= w[r]) && can(w.map((x, r) => x + p.a[r]), left.filter(y => y !== p)));
+        const ask = P.map(p => p.a.join(' ') + ' / ' + p.m.join(' ')).join(', ') + ', avail = ' + av.join(' '), bk = run('banker', ask).answer; see(bk === 'unsafe' ? 'unsafe' : 'safe');
+        if ((bk !== 'unsafe') !== can(av, P)) out.push('banker ' + ask); if (bk !== 'unsafe') { let w = [...av]; bk.split(' ').forEach(x => { const p = P[+x[1]]; if (!p.m.every((m, r) => m - p.a[r] <= w[r])) out.push('banker order ' + ask); w = w.map((m, r) => m + p.a[r]); }); }
+        const rp = rnd(P.length), rq = Array.from({ length: K }, () => rnd(3)), ra = run('banker', ask + `, req = P${rp} ${rq.join(' ')}`).answer, over = rq.some((x, r) => x > P[rp].m[r] - P[rp].a[r]), few = rq.some((x, r) => x > av[r]), P2 = P.map((p, i) => (i === rp ? { m: p.m, a: p.a.map((x, r) => x + rq[r]) } : p));
+        const wantR = over ? 'error' : few ? 'wait' : can(av.map((x, r) => x - rq[r]), P2) ? 'safe' : 'unsafe'; if ((/^P\d/.test(ra) ? 'safe' : ra) !== wantR) out.push('banker request ' + ask + ' P' + rp + ' ' + rq);
+      }
+      return { out, tally };
+    });
+    ok('200 more random problems: shortest paths, degrees, sorting, searching, banker', !bad2.out.length && Object.keys(bad2.tally).length === 6, bad2.out.slice(0, 3).join(' | ') + ' ' + JSON.stringify(bad2.tally));
+    const off2 = await p.evaluate(w => Object.entries(w).filter(([k, v]) => SB.lab.run(k).answer !== v).map(([k]) => k + ': ' + SB.lab.run(k).answer), { bellman: 'A=0 B=2 C=5 D=5 E=7', degree: '3 3 3 2 1', havel: 'graphical', bubble: '1 2 3 5 6 9', linear: 5, binary: 5, banker: 'P1 P3 P4 P0 P2' });
+    ok('the new tools give the textbook answers', !off2.length, off2.join('; '));
+    const msg = await p.evaluate(() => [['kruskal', 'A B C D'], ['bfs', ''], ['dijkstra', 'A B -3'], ['bst', 'x y'], ['subnet', '300.1.1.1/24'], ['subnet', '10.0.0.1/31'], ['sjf', '0'], ['lru', '1 2 f=9'], ['prim', 'A A 2'], ['bfs', 'A B, B A'], ['bellman', 'A B 2, A B 3'], ['havel', 'a b'], ['quick', ''], ['binary', '1 2 3'], ['banker', '1 2 / 3'], ['banker', '5 / 3, avail = 1'], ['banker', '0 / 3'], ['banker', '0 / 3, avail = 1, req = P4 1']].filter(([t, v]) => { try { SB.lab.TOOLS[t][1](v); return true; } catch (e) { return !e.lab; } }).map(x => x.join(':')));
     ok('wrong input gets a clear message', !msg.length, msg.join(' | '));
     // লেখা SQL-এর ফল
     const sql = await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.sql).filter(i => { const db = new SB.SQL.Database(); try { db.exec('PRAGMA foreign_keys = ON'); const r = db.exec(i.q.sql).pop(); return JSON.stringify([r.columns, ...r.values.map(v => v.map(x => String(typeof x === 'number' ? Math.round(x * 100) / 100 : x)))]) !== JSON.stringify(i.q.rs); } finally { db.close(); } }).map(i => i.q.q.slice(0, 40)));
@@ -80,8 +116,8 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     await p.screenshot({ path: OUTDIR + '/lect-written.png', fullPage: true });
     await p.hit('.lx [data-lx="no"]'); const key = await p.$eval('.lx', e => e.dataset.k);
     ok('"study again" goes to Review', await p.evaluate(k => SB.review.keys().includes(k) && SB.review.dueKeys().includes(k), key));
-    await p.hit('.lx [data-lx="ok"]'); ok('"I know it" is counted and closes the card', await p.evaluate(() => /[১1]\/(১১|11)/.test(document.getElementById('lxHow').textContent) && !document.querySelector('.lx').open));
-    await p.go('#/lecturer/ds/viva', '.lx-fu'); ok('viva tab', (await p.$$('.lx')).length === 14);
+    await p.hit('.lx [data-lx="ok"]'); ok('"I know it" is counted and closes the card', await p.evaluate(() => document.getElementById('lxHow').textContent.includes(SB.n(1) + '/' + SB.n(LECT.find(s => s.id === 'ds').written.length)) && !document.querySelector('.lx').open));
+    await p.go('#/lecturer/ds/viva', '.lx-fu'); ok('viva tab', (await p.$$('.lx')).length === await p.evaluate(() => LECT.find(s => s.id === 'ds').viva.length));
     await p.go('#/lecturer/asked', '.lx-u'); ok('asked-before list', (await p.$$('.lx')).length === await p.evaluate(() => SB.lecturer.ALL.filter(i => i.q.u).length) && (await p.$$('.lx')).length > 50, String((await p.$$('.lx')).length));
     await p.go('#/review', '.page'); ok('review page shows it', /Data Structure/.test(await p.txt('#app')));
     const ex = await p.evaluate(() => { const v = []; SB.extraPools.forEach(f => f(c => c === 'cselect', [], [], v)); return v.length && v.every(k => { const r = SB.extraResolvers.lec(k); return r && r.kind === 'viva' && r.explain.bn.length > 40; }); }); ok('mock test can use them', ex);
@@ -113,21 +149,21 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
     await p.hit('[data-lab="prim"]'); await p.waitForSelector('#labStart'); ok('same graph follows to Prim', (await p.$$('.gn')).length === 3);
     await p.$eval('#labIn', e => { e.value = 'hello'; }); await p.hit('#labForm .primary'); await p.setViewport({ width: 1300, height: 900 }); ok('error shown, not a crash', await p.evaluate(() => !document.querySelector('.lab-err').hidden && !document.querySelector('.st-graph')));
     await p.hit('#labDef'); ok('reset brings the example back', (await p.$$('.gn')).length === 6);
-    for (const [t, k] of [['avl', 4], ['bst', 8], ['heap', 2], ['sjf', 3], ['lru', 12], ['subnet', 3], ['dijkstra', 3]]) { await p.go('#/lab/' + t, `[data-st-go="${k}"]`); await p.waitForFunction(x => document.querySelector('.chip.on').dataset.lab === x, {}, t); await p.hit(`[data-st-go="${k}"]`); await new Promise(r => setTimeout(r, 650)); await (await p.$('#labHost')).screenshot({ path: `${OUTDIR}/lab-${t}.png` }); }
+    for (const [t, k] of [['avl', 4], ['bst', 8], ['heap', 2], ['sjf', 3], ['lru', 12], ['subnet', 3], ['dijkstra', 3], ['bellman', 1], ['degree', 3], ['havel', 1], ['bubble', 2], ['quick', 1], ['merge', 3], ['binary', 2], ['linear', 3], ['banker', 2]]) { await p.go('#/lab/' + t, `[data-st-go="${k}"]`); await p.waitForFunction(x => document.querySelector('.chip.on').dataset.lab === x, {}, t); await p.hit(`[data-st-go="${k}"]`); await new Promise(r => setTimeout(r, 650)); await (await p.$('#labHost')).screenshot({ path: `${OUTDIR}/lab-${t}.png` }); }
     // ছবির লেখা ফ্রেমের বাইরে যায় না
     await p.go('#/lecturer/toc', '.lx'); await p.evaluate(() => document.querySelectorAll('.lx').forEach(d => { d.open = true; })); await (await p.$('.lx-list')).screenshot({ path: OUTDIR + '/lect-toc.png' });
-    const out = []; for (const id of ['ds', 'toc', 'ai', 'code', 'dld', 'arch']) { await p.go('#/lecturer/' + id, '.lx'); out.push(...await p.evaluate(id => { document.querySelectorAll('.lx').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.lx-fig svg')].flatMap((s, i) => { const b = s.getBoundingClientRect(); return [...s.querySelectorAll('text, ellipse, rect, path')].some(x => { const r = x.getBoundingClientRect(); return r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2; }) ? [id + i] : []; }); }, id)); if (id !== 'toc') { const f = await p.$$('.lx-fig'); for (let i = 0; i < f.length; i++) await f[i].screenshot({ path: `${OUTDIR}/fig-${id}-${i}.png` }); } }
+    const out = []; for (const id of ['ds', 'graph', 'os', 'toc', 'ai', 'code', 'dld', 'arch']) { await p.go('#/lecturer/' + id, '.lx'); out.push(...await p.evaluate(id => { document.querySelectorAll('.lx').forEach(d => { d.open = true; }); return [...document.querySelectorAll('.lx-fig svg')].flatMap((s, i) => { const b = s.getBoundingClientRect(); return [...s.querySelectorAll('text, ellipse, rect, path')].some(x => { const r = x.getBoundingClientRect(); return r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2; }) ? [id + i] : []; }); }, id)); if (id !== 'toc') { const f = await p.$$('.lx-fig'); for (let i = 0; i < f.length; i++) await f[i].screenshot({ path: `${OUTDIR}/fig-${id}-${i}.png` }); } }
     ok('figures stay inside their frame', !out.length, out.join());
   };
 
   const look = async () => {
     await Promise.all(['light', 'dark'].map(async th => {
       const p = await open(D, th), low = [];
-      for (const [h, s] of [['#/lecturer', '.hot'], ['#/lecturer/ds', '.lx'], ['#/lecturer/ai', '.lx'], ['#/lecturer/db/viva', '.lx'], ['#/lecturer/gk', '.lx'], ['#/lab/sjf', '.gantt'], ['#/lab/kruskal', '.st-graph'], ['#/print/lec-os', '.print-doc h2']]) { await p.go(h, s); await p.evaluate(() => document.querySelectorAll('.lx').forEach(d => { d.open = true; })); if (h.includes('lab')) await p.hit('[data-st-go="2"]'); await new Promise(r => setTimeout(r, 450)); low.push(...(await p.evaluate(contrast, '#app', 4.4)).filter(x => !/\.primary|chip\.on|pr-foot/.test(x)).map(x => h + ' ' + x)); }
+      for (const [h, s] of [['#/lecturer', '.hot'], ['#/lecturer/ds', '.lx'], ['#/lecturer/ai', '.lx'], ['#/lecturer/db/viva', '.lx'], ['#/lecturer/gk', '.lx'], ['#/lab/sjf', '.gantt'], ['#/lab/kruskal', '.st-graph'], ['#/lab/quick', '.cells'], ['#/lab/binary', '.cells'], ['#/lab/banker', '.cells'], ['#/lecturer/algo', '.lx'], ['#/print/lec-os', '.print-doc h2']]) { await p.go(h, s); await p.evaluate(() => document.querySelectorAll('.lx').forEach(d => { d.open = true; })); if (h.includes('lab')) await p.hit('[data-st-go="2"]'); await new Promise(r => setTimeout(r, 450)); low.push(...(await p.evaluate(contrast, '#app', 4.4)).filter(x => !/\.primary|chip\.on|pr-foot/.test(x)).map(x => h + ' ' + x)); }
       ok(`readable colours (${th})`, !low.length, low.slice(0, 4).join(' | ')); if (th === 'dark') { await p.go('#/lecturer/ai', '.lx'); await p.hit('.lx summary'); await p.screenshot({ path: OUTDIR + '/lect-dark.png', fullPage: true }); }
     }));
     const m = await open(M); const wide = [];
-    for (const [h, s] of [['#/lecturer', '.hot'], ['#/lecturer/ds', '.lx'], ['#/lecturer/os', '.lx'], ['#/lecturer/toc', '.lx'], ['#/lecturer/sim', '.sim-s'], ['#/lab/kruskal', '.st-graph'], ['#/lab/lru', '.st-res table'], ['#/lab/srtf', '.gantt'], ['#/lab/subnet', '.st-res table']]) { await m.go(h, s); await m.evaluate(() => document.querySelectorAll('.lx').forEach(d => { d.open = true; })); if (h.includes('lab')) { const k = await m.$$('[data-st-go]'); await m.hit(`[data-st-go="${k.length - 1}"]`); await new Promise(r => setTimeout(r, 600)); await m.$eval('#labForm', e => e.scrollIntoView()); await m.screenshot({ path: `${OUTDIR}/m-${h.split('/').pop()}.png` }); } if (!(await m.fits())) wide.push(h); }
+    for (const [h, s] of [['#/lecturer', '.hot'], ['#/lecturer/ds', '.lx'], ['#/lecturer/os', '.lx'], ['#/lecturer/toc', '.lx'], ['#/lecturer/sim', '.sim-s'], ['#/lab/kruskal', '.st-graph'], ['#/lab/lru', '.st-res table'], ['#/lab/srtf', '.gantt'], ['#/lab/subnet', '.st-res table'], ['#/lecturer/algo', '.lx'], ['#/lecturer/dm', '.lx'], ['#/lab/bellman', '.st-graph'], ['#/lab/merge', '.cells'], ['#/lab/banker', '.cells']]) { await m.go(h, s); await m.evaluate(() => document.querySelectorAll('.lx').forEach(d => { d.open = true; })); if (h.includes('lab')) { const k = await m.$$('[data-st-go]'); await m.hit(`[data-st-go="${k.length - 1}"]`); await new Promise(r => setTimeout(r, 600)); await m.$eval('#labForm', e => e.scrollIntoView()); await m.screenshot({ path: `${OUTDIR}/m-${h.split('/').pop()}.png` }); } if (!(await m.fits())) wide.push(h); }
     ok('fits a phone', !wide.length, wide.join()); await m.go('#/lecturer', '.hot'); await m.screenshot({ path: OUTDIR + '/m-lect.png' });
   };
 

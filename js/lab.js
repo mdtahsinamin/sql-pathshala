@@ -13,14 +13,14 @@
   // ═══════════ গ্রাফ ═══════════
   const G0 = 'A B 4, A C 2, B C 1, B D 5, C D 8, C E 10, D E 2, D F 6, E F 3';
   const SPOT = { A: [50, 115], B: [185, 40], C: [185, 190], D: [350, 40], E: [350, 190], F: [485, 115] };
-  function parseGraph(text) {
+  function parseGraph(text, dir) { // dir: দাগগুলো একমুখী তির
     const E = [], V = new Set(); let weighted = false;
     text.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => {
       const m = x.match(/^([A-Za-z0-9]{1,3})\s*[\s\-–]\s*([A-Za-z0-9]{1,3})(?:[\s:=]+(-?\d+(?:\.\d+)?))?$/) || x.match(/^([A-Za-z])([A-Za-z])(?:\s*[:=]?\s*(-?\d+(?:\.\d+)?))?$/);
       if (!m) bad(`"${x}" বোঝা গেল না। এভাবে লেখো: A B 4`, `Could not read "${x}". Write it like this: A B 4`);
       const a = m[1].toUpperCase(), b = m[2].toUpperCase(), w = m[3] === undefined ? 1 : +m[3];
       if (a === b) bad(`${a} থেকে ${a}: নিজের সাথে নিজের দাগ চলবে না।`, `${a} to ${a}: an edge needs two different vertices.`);
-      if (E.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) bad(`${a}–${b} দুবার লেখা হয়েছে।`, `${a}–${b} is written twice.`);
+      if (E.some(e => (e.a === a && e.b === b) || (!dir && e.a === b && e.b === a))) bad(`${a}–${b} দুবার লেখা হয়েছে।`, `${a}–${b} is written twice.`);
       if (m[3] !== undefined) weighted = true;
       V.add(a); V.add(b); E.push({ a, b, w });
     });
@@ -28,7 +28,7 @@
     if (V.size > 10 || E.length > 20) bad('সর্বোচ্চ ১০টা শীর্ষ আর ২০টা দাগ, নইলে ছবি পড়া যায় না।', 'At most 10 vertices and 20 edges, so that the drawing stays readable.');
     const vs = [...V].sort(order), known = vs.every(v => SPOT[v]), R = vs.length > 6 ? 125 : 100;
     const pos = known ? SPOT : Object.fromEntries(vs.map((v, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / vs.length; return [v, [270 + 1.75 * R * Math.cos(t), R + 30 + R * Math.sin(t)]]; }));
-    const adj = {}; vs.forEach(v => { adj[v] = []; }); E.forEach(e => { adj[e.a].push([e.b, e]); adj[e.b].push([e.a, e]); });
+    const adj = {}; vs.forEach(v => { adj[v] = []; }); E.forEach(e => { adj[e.a].push([e.b, e]); if (!dir) adj[e.b].push([e.a, e]); });
     vs.forEach(v => adj[v].sort((x, y) => order(x[0], y[0])));
     return { vs, E, adj, weighted, pos, h: known ? 230 : 2 * R + 60 };
   }
@@ -319,7 +319,7 @@
     fifo: ['FIFO', pages('fifo'), R0, 'refs'], lru: ['LRU', pages('lru'), R0, 'refs'], opt: ['Optimal', pages('opt'), R0, 'refs']
   };
   const GROUPS = [['গ্রাফ', 'Graphs', 'bfs dfs kruskal prim dijkstra'], ['গাছ ও heap', 'Trees and heaps', 'bst avl heap minheap'], ['নেটওয়ার্ক', 'Networking', 'subnet'], ['CPU scheduling', 'CPU scheduling', 'fcfs sjf srtf rr'], ['Page replacement', 'Page replacement', 'fifo lru opt']];
-  SB.lab = { run: (tool, input, start) => TOOLS[tool][1](input || TOOLS[tool][2], start), TOOLS };
+  SB.lab = { run: (tool, input, start) => TOOLS[tool][1](input || TOOLS[tool][2], start), TOOLS, kit: { bad, step, tab, nums, parseGraph, draw, startOf, HELP, GROUPS } }; // kit: lab-2.js-এর জন্য
   SB.pages = SB.pages || {};
   SB.pages.lab = (tool, raw) => {
     if (!TOOLS[tool]) tool = 'kruskal';
@@ -331,14 +331,14 @@
     $('#app').innerHTML = `<div class="page lab-page"><h1>🧪 ${T('অ্যালগরিদম ল্যাব', 'Algorithm Lab')}</h1>
       <p class="lead">${T('নিজের অঙ্কটা বসাও, ধাপে ধাপে সমাধান দেখো। খাতায় করার পর মিলিয়ে নেওয়ার জন্য দারুণ।', 'Enter your own problem and watch it solved step by step. Good for checking your work after doing it on paper.')}</p>
       <div class="lab-tools">${GROUPS.map(([bn, en, ids]) => `<div><span>${T(bn, en)}</span>${ids.split(' ').map(id => `<a class="chip ${id === tool ? 'on' : ''}" ${id === tool ? 'aria-current="page"' : ''} data-lab="${id}" href="#/lab/${id}">${TOOLS[id][0]}</a>`).join('')}</div>`).join('')}</div>
-      <form id="labForm"><label for="labIn">${T(...HELP[help])}</label><textarea id="labIn" rows="${help === 'graph' || help === 'refs' ? 2 : 1}" spellcheck="false" autocapitalize="off">${esc(text)}</textarea>
+      <form id="labForm"><label for="labIn">${T(...HELP[help])}</label><textarea id="labIn" rows="${{ graph: 2, digraph: 2, refs: 2, bank: 3 }[help] || 1}" spellcheck="false" autocapitalize="off">${esc(text)}</textarea>
         <div class="toolbar">${hasStart ? `<label>${T('শুরু', 'Start')} <select id="labStart"></select></label>` : ''}<button class="btn primary">${T('চালাও', 'Run')}</button><button class="btn" type="button" id="labDef">${T('উদাহরণে ফেরো', 'Reset to the example')}</button></div></form>
       <p class="lab-err" role="alert" hidden></p><div id="labHost"></div></div>`;
     const err = $('.lab-err'), sel = $('#labStart');
     const run = () => {
       const v = $('#labIn').value; err.hidden = true;
       try {
-        if (sel) { const g = parseGraph(v), was = sel.value; sel.innerHTML = g.vs.map(x => `<option ${x === was ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
+        if (sel) { const g = parseGraph(v, help === 'digraph'), was = sel.value; sel.innerHTML = g.vs.map(x => `<option ${x === was ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
         const r = SB.lab.run(tool, v, sel && sel.value);
         SB.renderStory($('#labHost'), { steps: r.steps, db: null }, { title: name, link: false });
         history.replaceState(null, '', v.trim() === def ? `#/lab/${tool}` : `#/lab/${tool}/${encodeURIComponent(v.trim())}`);

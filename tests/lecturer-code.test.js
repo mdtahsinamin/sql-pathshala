@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { execFile } = require('child_process');
 const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`);
 global.window = {};
-['lect-data-1.js', 'lect-data-2.js', 'lect-data-3.js', 'lect-data-4.js'].forEach(f => new Function('window', fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'))(window));
+['lect-data-1.js', 'lect-data-2.js', 'lect-data-3.js', 'lect-data-4.js', 'lect-data-5.js'].forEach(f => new Function('window', fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'))(window));
 const run = (cmd, args, opt) => new Promise(r => execFile(cmd, args, { timeout: 90000, ...opt }, (e, out, err) => r({ e, out: String(out), err: String(err) })));
 const tidy = s => s.replace(/\r/g, '').split('\n').map(l => l.trimEnd()).join('\n').trim();
 const GPP = process.env.GPP || (fs.existsSync('C:/msys64/mingw64/bin/g++.exe') ? 'C:/msys64/mingw64/bin/g++.exe' : 'g++');

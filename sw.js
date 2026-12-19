@@ -4,7 +4,7 @@ const VERSION = 'sqlbn-v13';
 const APP_SHELL = [
   './', 'index.html', 'css/style.css', 'css/features.css', 'css/mock.css', 'css/practice.css', 'css/explain.css', 'css/more.css', 'css/story.css', 'css/nav.css', 'css/lecturer.css', 'icon.svg', 'manifest.webmanifest',
   'js/i18n.js', 'js/db.js', 'js/lessons.js', 'js/lessons-adv.js', 'js/lessons-en.js', 'js/challenges.js', 'js/jobprep.js', 'js/jobprep-en.js', 'js/practice-sets.js', 'js/practice-more.js', 'js/challenges-more.js',
-  'js/core.js', 'js/visualizer.js', 'js/explain.js', 'js/dialect.js', 'js/er.js', 'js/tutor.js', 'js/profile.js', 'js/mock-review.js', 'js/config.js', 'js/skills.js', 'js/theory.js', 'js/cases.js', 'js/extras.js', 'js/story-data.js', 'js/story-theory.js', 'js/story.js', 'js/query-story.js', 'js/lect-data-1.js', 'js/lect-data-2.js', 'js/lect-data-3.js', 'js/lect-data-4.js', 'js/lab.js', 'js/lecturer.js', 'js/nav.js', 'js/app.js'
+  'js/core.js', 'js/visualizer.js', 'js/explain.js', 'js/dialect.js', 'js/er.js', 'js/tutor.js', 'js/profile.js', 'js/mock-review.js', 'js/config.js', 'js/skills.js', 'js/theory.js', 'js/cases.js', 'js/extras.js', 'js/story-data.js', 'js/story-theory.js', 'js/story.js', 'js/query-story.js', 'js/lect-data-1.js', 'js/lect-data-2.js', 'js/lect-data-3.js', 'js/lect-data-4.js', 'js/lect-data-5.js', 'js/lab.js', 'js/lab-2.js', 'js/lecturer.js', 'js/nav.js', 'js/app.js'
 ];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js',

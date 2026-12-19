@@ -96,6 +96,12 @@
 .lab-page .st-res, .lab-page .st-card.res { overflow-x: auto; }
 .lab-page .st-dots { flex-wrap: wrap; }
 .lab-page .st-dots button { width: 18px; }
+.cells { display: flex; flex-wrap: wrap; gap: 6px; } .cells + .cells { margin-top: 10px; }
+.cells span { min-width: 46px; text-align: center; } .cells b { display: block; padding: 9px 8px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font: 600 16px/1.4 var(--mono); }
+.cells i { display: block; min-height: 20px; font: 13px/1.5 var(--mono); color: var(--text-2); }
+.cells .good b { border-color: var(--accent); background: var(--accent-soft); } .cells .cur b { border-color: var(--blue); background: var(--blue-soft); } .cells .bad b { border-color: var(--danger); background: var(--danger-soft); }
+.cells .dim b { border-style: dashed; background: none; color: var(--text-2); font-weight: 400; }
+.lab-page .st-srcs:has(.cells) { display: block; max-width: 100%; }
 .gantt { display: flex; width: 100%; padding-bottom: 24px; }
 .gantt > div { position: relative; min-width: 0; padding: 12px 2px; text-align: center; border: 1px solid var(--border); border-left-width: 0; background: var(--surface-2); flex-basis: 0 !important; }
 .gantt > div:first-child { border-left-width: 1px; }
