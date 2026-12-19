@@ -12,12 +12,12 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
   await p.setViewport({ width: 1366, height: 900 });
   await p.goto(BASE + '#/', { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero');
   const routes = await p.evaluate(() => {
-    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/path', '#/revise', '#/lecturer', '#/lecturer/asked', '#/lecturer/sim', '#/lab', '#/print/lec', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
+    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/path', '#/revise', '#/lecturer', '#/lecturer/asked', '#/lecturer/sim', '#/lecturer/exam', '#/lecturer/demo', '#/lecturer/formulas', '#/print/lec-formulas', '#/print/lec-demo', '#/lab', '#/print/lec', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
     LESSONS.forEach(l => r.push('#/learn/' + l.id));
     CHALLENGES.forEach(c => r.push('#/challenges/' + c.id));
     JOB_QUESTIONS.forEach(q => r.push('#/jobprep/' + q.id));
     Object.keys(STORIES).forEach(id => r.push('#/see/' + id));
-    LECT.forEach(s => r.push('#/lecturer/' + s.id, '#/lecturer/' + s.id + '/viva')); Object.keys(SB.lab.TOOLS).forEach(t => r.push('#/lab/' + t));
+    LECT.forEach(s => r.push('#/lecturer/' + s.id, '#/lecturer/' + s.id + '/viva')); Object.keys(SB.lab.TOOLS).forEach(t => r.push('#/lab/' + t)); Object.keys(SB.lecturer.drill.KINDS).forEach(k => r.push('#/lecturer/drill/' + k)); SB.lecturer.demo.DEMOS.forEach(d => r.push('#/lecturer/demo/' + d.id));
     SB.theory.TOPICS.forEach(t => r.push('#/theory/' + t.id));
     SB.cases.CASES.forEach(c => r.push('#/cases/' + c.id));
     return r;
@@ -26,12 +26,12 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
     const ok = new Set(); LESSONS.forEach(l => { ok.add('learn/' + l.id); ok.add('learn/' + l.id + '/practice'); });
     CHALLENGES.forEach(c => ok.add('challenges/' + c.id)); JOB_QUESTIONS.forEach(q => ok.add('jobprep/' + q.id));
     SB.theory.TOPICS.forEach(t => ok.add('theory/' + t.id)); SB.cases.CASES.forEach(c => ok.add('cases/' + c.id)); SB.skills.DEBUG.forEach(d => ok.add('debug/' + d.id));
-    LECT.forEach(s => { ok.add('lecturer/' + s.id); ok.add('lecturer/' + s.id + '/viva'); });
+    LECT.forEach(s => { ok.add('lecturer/' + s.id); ok.add('lecturer/' + s.id + '/viva'); }); Object.keys(SB.lecturer.drill.KINDS).forEach(k => ok.add('lecturer/drill/' + k)); SB.lecturer.demo.DEMOS.forEach(d => ok.add('lecturer/demo/' + d.id));
     Object.keys(STORIES).forEach(id => { ok.add('see/' + id); ok.add('cards/' + id); });
     return [...ok];
   });
   const valid = new Set(validHash);
-  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'path', 'revise', 'print', 'lecturer', 'lecturer/asked', 'lecturer/sim', 'lab', 'learn', 'mock/exam', 'mock/result', 'review/session']);
+  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'path', 'revise', 'print', 'lecturer', 'lecturer/asked', 'lecturer/sim', 'lecturer/exam', 'lecturer/drill', 'lecturer/demo', 'lecturer/formulas', 'lab', 'learn', 'mock/exam', 'mock/result', 'review/session']);
   const checkPage = async (p, route, label) => {
     const res = await p.evaluate(() => {
       const app = document.getElementById('app'); const txt = app.innerText;

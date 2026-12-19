@@ -6,7 +6,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
 (async () => {
   const b = await puppeteer.launch({ headless: 'new' }); const errs = [];
   const open = async (vp, theme) => { const p = await (await b.createBrowserContext()).newPage(); await p.setViewport(vp); p.on('pageerror', e => errs.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 3).join(' '))); if (theme) await p.evaluateOnNewDocument(t => localStorage.setItem('sqlbn-theme', t), theme);
-    await p.goto(BASE, { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero');
+    await p.goto(BASE, { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero'); if (theme && await p.evaluate(() => document.documentElement.dataset.theme) !== theme) throw new Error('theme not applied: ' + theme);
     p.go = async (h, sel) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForSelector(sel, { timeout: 15000 }); };
     p.hit = s => p.$eval(s, e => e.click()); p.txt = s => p.$eval(s, e => e.textContent); p.fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); return p; };
   const D = { width: 1366, height: 900 }, M = { width: 390, height: 844, isMobile: true, hasTouch: true };
@@ -107,10 +107,10 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   const pages = async () => {
     const p = await open(D);
     await p.go('#/lecturer', '.hot');
-    ok('hub: 18 subjects, 13 ranked topics', (await p.$$('.lect .ps-hub-card')).length === 18 && (await p.$$('.hot li')).length === 13);
+    ok('hub: 22 subjects, 13 ranked topics', (await p.$$('.lect .ps-hub-card')).length === 22 && (await p.$$('.hot li')).length === 13);
     ok('topics sorted by how often they came', await p.evaluate(() => { const a = [...document.querySelectorAll('.hot-b i')].map(x => parseFloat(x.style.width)); return a.every((v, i) => !i || a[i - 1] >= v) && a[0] > 80; }));
     await p.screenshot({ path: OUTDIR + '/lect-hub.png', fullPage: true });
-    const gone = await p.evaluate(() => [...document.querySelectorAll('#app a[href^="#/"]')].map(a => a.getAttribute('href').split('/')).filter(h => h[1] === 'lecturer' && h[2] && !['asked', 'sim'].includes(h[2]) && !LECT.some(s => s.id === h[2])).length); ok('hub links are real', !gone);
+    const gone = await p.evaluate(() => [...document.querySelectorAll('#app a[href^="#/"]')].map(a => a.getAttribute('href').split('/')).filter(h => h[1] === 'lecturer' && h[2] && !['asked', 'sim', 'exam', 'drill', 'demo', 'formulas'].includes(h[2]) && !LECT.some(s => s.id === h[2])).length); ok('hub links are real', !gone);
     await p.go('#/lecturer/ds', '.lx'); await p.hit('.lx summary');
     ok('written answer: program, output, figure, Bangla note', await p.evaluate(() => { const d = document.querySelector('.lx'); return d.open && /struct Node/.test(d.textContent) && d.querySelector('.out pre') && d.querySelector('svg') && d.querySelector('.lx-bn'); }));
     await p.screenshot({ path: OUTDIR + '/lect-written.png', fullPage: true });

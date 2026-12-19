@@ -242,8 +242,8 @@ ${o.sql.trim().slice(0, 1500)}
   SB.pages = SB.pages || {};
   SB.pages.print = what => {
     SB.context = { where: 'print' };
-    const opts = [['jobprep', T('চাকরি প্রস্তুতির প্রশ্নব্যাংক', 'Job-prep question bank')], ['theory', T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')], ['challenges', T('ইন্টারভিউ চ্যালেঞ্জ', 'Interview challenges')], ['debug', T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')], ['lec', T('CSE লেকচারার (সব বিষয়)', 'CSE lecturer (all subjects)')]];
-    what = opts.some(o => o[0] === what) || (/^lec-/.test(what) && window.LECT.some(s => s.id === what.slice(4))) ? what : 'jobprep';
+    const opts = [['jobprep', T('চাকরি প্রস্তুতির প্রশ্নব্যাংক', 'Job-prep question bank')], ['theory', T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')], ['challenges', T('ইন্টারভিউ চ্যালেঞ্জ', 'Interview challenges')], ['debug', T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')], ['lec', T('CSE লেকচারার (সব বিষয়)', 'CSE lecturer (all subjects)')], ['lec-formulas', T('সূত্র-শিট', 'Formula sheet')]];
+    what = opts.some(o => o[0] === what) || (/^lec-/.test(what) && (window.LECT.some(s => s.id === what.slice(4)) || SB.lecturer.extraPrint[what.slice(4)])) ? what : 'jobprep';
     const ans = store.get('sqlbn-print-ans', true);
     $('#app').innerHTML = `<div class="page print-page"><div class="no-print"><h1>🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</h1><p class="lead">${T('যা প্রিন্ট করতে চাও বেছে নাও, তারপর "প্রিন্ট" চাপো। PDF চাইলে প্রিন্ট উইন্ডোতে "Save as PDF" বেছে নাও।', 'Choose what to print, then press Print. For a PDF choose "Save as PDF" in the print dialog.')}</p>
       <div class="toolbar">${opts.map(o => `<a class="chip ${o[0] === what ? 'on' : ''}" href="#/print/${o[0]}">${esc(o[1])}</a>`).join('')}</div>

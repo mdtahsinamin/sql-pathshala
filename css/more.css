@@ -85,7 +85,7 @@ a.hx-card:hover { text-decoration: none; border-color: var(--accent); }
 @media print {
   header, .topbar, .topnav, #tutorFab, .tutor, .sidebar, .no-print, .toast, footer { display: none !important; }
   body, #app, .page { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
-  .print-doc { border: 0; padding: 0; }
+  .layout { padding: 0 !important; min-height: 0 !important; }  .print-doc { border: 0; padding: 0; }
   a { color: #000; text-decoration: none; }
 }
 @media (max-width: 640px) { .xp-nl { flex-direction: column; } .print-doc { padding: 14px; } }

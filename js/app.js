@@ -920,7 +920,7 @@
     document.body.classList.remove('nav-open');
     if (window.speechSynthesis) speechSynthesis.cancel();
     SB.stopMockTimer();
-    const app = $('#app'); app.onclick = null; app.ondblclick = null;
+    const app = $('#app'); app.onclick = null; app.ondblclick = null; app.oninput = null;
     const parts = (location.hash.slice(1).split('?')[0] || '/').split('/').filter(Boolean);
     const [p0, p1, p2] = parts;
     if (!p0) { renderHome(); if (SB.renderHomeExtras) SB.renderHomeExtras($('#homeExtra')); }

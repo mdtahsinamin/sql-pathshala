@@ -6,7 +6,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
 (async () => {
   const b = await puppeteer.launch({ headless: 'new' }); const errs = [];
   const open = async (vp, theme) => { const p = await (await b.createBrowserContext()).newPage(); await p.setViewport(vp); p.on('pageerror', e => errs.push(e.message)); if (theme) await p.evaluateOnNewDocument(t => localStorage.setItem('sqlbn-theme', t), theme);
-    await p.goto(BASE, { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero');
+    await p.goto(BASE, { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero'); if (theme && await p.evaluate(() => document.documentElement.dataset.theme) !== theme) throw new Error('theme not applied: ' + theme);
     p.go = async (h, sel) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForSelector(sel, { timeout: 15000 }); };
     p.hit = s => p.$eval(s, e => e.click()); p.txt = s => p.$eval(s, e => e.textContent); p.fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); return p; };
   const D = { width: 1366, height: 900 }, M = { width: 390, height: 844, isMobile: true, hasTouch: true };
