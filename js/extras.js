@@ -145,7 +145,7 @@ ${o.sql.trim().slice(0, 1500)}
       <div class="hx-card weak"><div class="hx-top"><span>🎯 ${T('তোমার দুর্বল টপিক', 'Your weak topics')}</span></div>
         ${weak.length ? `<ul>${weak.map(w => `<li><a href="${w.link}">${esc(w.topic)}</a> <span class="muted small">${n(w.wrong)} ${T('বার ভুল', 'mistakes')}</span></li>`).join('')}</ul><a class="small" href="#/review">${T('ভুলগুলো আবার অনুশীলন করো →', 'Practise your mistakes again →')}</a>` : `<p class="muted small">${T('এখনো যথেষ্ট ডেটা নেই। কিছু অনুশীলন, কুইজ বা মক টেস্ট দিলে এখানে দেখাবে কোন টপিকে বেশি ভুল হচ্ছে।', 'Not enough data yet. After some practice, quizzes or a mock test, this shows where you make the most mistakes.')}</p>`}</div>
       <div class="hx-card links"><div class="hx-top"><span>✨ ${T('আরও অনুশীলন', 'More practice')}</span></div>
-        <a href="#/cards">🃏 ${T('ফ্ল্যাশকার্ড', 'Flashcards')}</a><a href="#/theory">🏛️ ${T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')}</a><a href="#/debug">🐞 ${T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')}</a><a href="#/read">👓 ${T('কুয়েরি পড়ো', 'Read the query')}</a><a href="#/cases">💼 ${T('কেস স্টাডি', 'Case studies')}</a><a href="#/print">🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</a></div>
+        <a href="#/cards">🃏 ${T('ফ্ল্যাশকার্ড', 'Flashcards')}</a><a href="#/theory">🏛️ ${T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')}</a><a href="#/debug">🐞 ${T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')}</a><a href="#/read">👓 ${T('কুয়েরি পড়ো', 'Read the query')}</a><a href="#/cases">💼 ${T('কেস স্টাডি', 'Case studies')}</a><a href="#/lecturer">🎓 ${T('CSE লেকচারার প্রস্তুতি', 'CSE lecturer prep')}</a><a href="#/print">🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</a></div>
     </div>`;
     SB.renderPathCard($('#homePath'));
     homeStory();
@@ -230,6 +230,7 @@ ${o.sql.trim().slice(0, 1500)}
   // ═══════════ ৭. প্রিন্ট / PDF ═══════════
   function printDoc(what, answers) {
     const A = answers;
+    if (/^lec/.test(what) && SB.lecturer) return SB.lecturer.print(what.slice(4), A);
     if (what === 'jobprep') {
       return `<h1>${T('চাকরি প্রস্তুতি — SQL প্রশ্নব্যাংক', 'Job prep — SQL question bank')}</h1>` + JOB_CATS.map(cat => { const qs = JOB_QUESTIONS.filter(q => q.cat === cat.id); if (!qs.length) return ''; return `<h2>${cat.icon} ${esc(pick(cat))}</h2><ol>${qs.map(q => `<li class="pr-q"><div>${q.q.en}</div>${!EN() && q.q.bn ? `<div class="pr-bn">${q.q.bn}</div>` : ''}${q.type === 'mcq' ? `<ol type="a">${q.options.map((o, i) => `<li ${A && i === q.answer ? 'class="pr-ans"' : ''}>${esc(pick(o))}</li>`).join('')}</ol>` : ''}${A && q.solution ? `<pre>${esc(SB.formatSql(q.solution))}</pre>` : ''}${A && q.explain ? `<div class="pr-ex">${pick(q.explain)}</div>` : ''}</li>`).join('')}</ol>`; }).join('');
     }
@@ -241,8 +242,8 @@ ${o.sql.trim().slice(0, 1500)}
   SB.pages = SB.pages || {};
   SB.pages.print = what => {
     SB.context = { where: 'print' };
-    const opts = [['jobprep', T('চাকরি প্রস্তুতির প্রশ্নব্যাংক', 'Job-prep question bank')], ['theory', T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')], ['challenges', T('ইন্টারভিউ চ্যালেঞ্জ', 'Interview challenges')], ['debug', T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')]];
-    what = opts.some(o => o[0] === what) ? what : 'jobprep';
+    const opts = [['jobprep', T('চাকরি প্রস্তুতির প্রশ্নব্যাংক', 'Job-prep question bank')], ['theory', T('DBMS তত্ত্ব + MCQ', 'DBMS theory + MCQ')], ['challenges', T('ইন্টারভিউ চ্যালেঞ্জ', 'Interview challenges')], ['debug', T('ভুল খুঁজে ঠিক করো', 'Find & fix the bug')], ['lec', T('CSE লেকচারার (সব বিষয়)', 'CSE lecturer (all subjects)')]];
+    what = opts.some(o => o[0] === what) || (/^lec-/.test(what) && window.LECT.some(s => s.id === what.slice(4))) ? what : 'jobprep';
     const ans = store.get('sqlbn-print-ans', true);
     $('#app').innerHTML = `<div class="page print-page"><div class="no-print"><h1>🖨 ${T('প্রিন্ট / PDF', 'Print / PDF')}</h1><p class="lead">${T('যা প্রিন্ট করতে চাও বেছে নাও, তারপর "প্রিন্ট" চাপো। PDF চাইলে প্রিন্ট উইন্ডোতে "Save as PDF" বেছে নাও।', 'Choose what to print, then press Print. For a PDF choose "Save as PDF" in the print dialog.')}</p>
       <div class="toolbar">${opts.map(o => `<a class="chip ${o[0] === what ? 'on' : ''}" href="#/print/${o[0]}">${esc(o[1])}</a>`).join('')}</div>

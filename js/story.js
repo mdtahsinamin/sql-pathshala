@@ -43,6 +43,7 @@
         if (st.link) { const r = last(st.link.sql); snap.link = { a: st.link.a, b: st.link.b, pairs: r ? r.values.map(v => v.map(String)) : [] }; }
         if (st.sql) { const r = last(st.sql); snap.result = r ? { cols: r.columns, rows: r.values } : { cols: [], rows: [] };
           if (st.plan && r) snap.result = { cols: [T('পরিকল্পনা', 'plan')], rows: r.values.map(v => [v[v.length - 1]]) }; }
+        if (st.table) snap.result = st.table;
         snap.code = st.code || [st.run, st.sql, st.after].filter(Boolean).join('\n\n');
         out.push(snap);
       }
@@ -75,26 +76,34 @@
   }
   // ═══════════ ছবি: গাছ, চক্র, ER ═══════════
   const label = x => String(Array.isArray(x) ? T(x[0], x[1]) : x).split('\n');
+  const round = sh => sh === 'oval' || sh === 'final';
   function graphHTML(g) {
     const box = {}; const widthOf = s => { let w = 0; for (const c of s) w += /[\u0980-\u09FF]/.test(c) ? 8 : 8.6; return w; };
-    Object.entries(g.nodes).forEach(([k, [x, y, l, , sh]]) => { const ls = label(l), many = ls.length > 2; box[k] = { x, y, ls, w: Math.max(...ls.map(widthOf)) + (sh === 'dia' ? 62 : sh === 'oval' ? 34 : 26), h: ls.length * 19 + (sh === 'dia' ? 36 : many ? 20 : 17) }; });
-    const rim = (b, t, sh) => { const dx = t.x - b.x, dy = t.y - b.y, hw = b.w / 2, hh = b.h / 2; if (!dx && !dy) return [b.x, b.y]; const k = sh === 'dia' ? 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh) : sh === 'oval' ? 1 / Math.hypot(dx / hw, dy / hh) : 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh); return [b.x + dx * k, b.y + dy * k]; };
-    const edges = g.edges.map(([a, b, l, c], i) => { const A = box[a], B = box[b], [x1, y1] = rim(A, B, g.nodes[a][4]), [x2, y2] = rim(B, A, g.nodes[b][4]); const an = Math.atan2(y2 - y1, x2 - x1), tip = /arrow/.test(c || '');
+    Object.entries(g.nodes).forEach(([k, [x, y, l, , sh]]) => { const ls = label(l), many = ls.length > 2; box[k] = { x, y, ls, w: Math.max(...ls.map(widthOf)) + (sh === 'dia' ? 62 : round(sh) ? 34 : 26), h: ls.length * 19 + (sh === 'dia' ? 36 : many ? 20 : 17) }; });
+    const rim = (b, t, sh) => { const dx = t.x - b.x, dy = t.y - b.y, hw = b.w / 2, hh = b.h / 2; if (!dx && !dy) return [b.x, b.y]; const k = sh === 'dia' ? 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh) : round(sh) ? 1 / Math.hypot(dx / hw, dy / hh) : 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh); return [b.x + dx * k, b.y + dy * k]; };
+    const edges = g.edges.map(([a, b, l, c], i) => { const A = box[a], B = box[b]; c = c || '';
+      if (a === b) { // নিজের দিকে ফেরা তির (automata): ওপরে, বা 'right' দিলে ডানে
+        const hw = A.w / 2, hh = A.h / 2, r = /right/.test(c), p = r ? [[A.x + hw - 3, A.y - 8], [A.x + hw + 40, A.y - 26], [A.x + hw + 40, A.y + 26], [A.x + hw - 1, A.y + 8]] : [[A.x - 9, A.y - hh + 2], [A.x - 26, A.y - hh - 40], [A.x + 26, A.y - hh - 40], [A.x + 9, A.y - hh + 1]];
+        const [, , q, e] = p, an = Math.atan2(e[1] - q[1], e[0] - q[0]);
+        return `<g class="ge ${c}"><path style="--i:${i}" d="M${p[0]} C${p[1]} ${q} ${e}"/><path class="tip" d="M${e} L${e[0] - 10 * Math.cos(an - .42)} ${e[1] - 10 * Math.sin(an - .42)} L${e[0] - 10 * Math.cos(an + .42)} ${e[1] - 10 * Math.sin(an + .42)} Z"/><text x="${r ? A.x + hw + 36 : A.x + 22}" y="${r ? A.y + 5 : A.y - hh - 18}">${esc(l)}</text></g>`; }
+      const len = Math.hypot(B.x - A.x, B.y - A.y), bow = /deep/.test(c) ? len * .32 : /bend/.test(c) ? Math.max(26, len * .28) : 0;
+      const Q = bow && { x: (A.x + B.x) / 2 + (B.y - A.y) / len * bow, y: (A.y + B.y) / 2 - (B.x - A.x) / len * bow };
+      const [x1, y1] = rim(A, Q || B, g.nodes[a][4]), [x2, y2] = rim(B, Q || A, g.nodes[b][4]); const an = Q ? Math.atan2(y2 - Q.y, x2 - Q.x) : Math.atan2(y2 - y1, x2 - x1), tip = /arrow/.test(c);
       const head = tip ? `<path class="tip" d="M${x2} ${y2} L${x2 - 10 * Math.cos(an - .42)} ${y2 - 10 * Math.sin(an - .42)} L${x2 - 10 * Math.cos(an + .42)} ${y2 - 10 * Math.sin(an + .42)} Z"/>` : '';
-      const t = l ? label(l)[0] : ''; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, steep = Math.abs(y2 - y1) > Math.abs(x2 - x1);
-      return `<g class="ge ${c || ''}"><path pathLength="1" style="--i:${i}" d="M${x1} ${y1} L${x2 - (tip ? 6 * Math.cos(an) : 0)} ${y2 - (tip ? 6 * Math.sin(an) : 0)}"/>${head}${t ? `<text x="${steep ? mx + 8 : mx}" y="${steep ? my + 4 : my - 8}" text-anchor="${steep ? 'start' : 'middle'}">${esc(t)}</text>` : ''}</g>`; }).join('');
+      const t = l ? label(l)[0] : ''; let mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const steep = Math.abs(y2 - y1) > Math.abs(x2 - x1); if (Q) { mx = (mx + Q.x) / 2; my = (my + Q.y) / 2 + (Q.y > A.y ? 22 : 0); }
+      return `<g class="ge ${c || ''}"><path pathLength="1" style="--i:${i}" d="M${x1} ${y1} ${Q ? `Q${Q.x} ${Q.y} ` : 'L'}${x2 - (tip ? 6 * Math.cos(an) : 0)} ${y2 - (tip ? 6 * Math.sin(an) : 0)}"/>${head}${t ? `<text x="${steep ? mx + 8 : mx}" y="${steep ? my + 4 : my - 8}" text-anchor="${steep ? 'start' : 'middle'}">${esc(t)}</text>` : ''}</g>`; }).join('');
     const nodes = Object.entries(g.nodes).map(([k, [x, y, , c, sh]]) => { const b = box[k], hw = b.w / 2, hh = b.h / 2, many = b.ls.length > 2;
-      const shape = sh === 'dia' ? `<path d="M0 ${-hh} L${hw} 0 L0 ${hh} L${-hw} 0 Z"/>` : sh === 'oval' ? `<ellipse rx="${hw}" ry="${hh}"/>` : `<rect x="${-hw}" y="${-hh}" width="${b.w}" height="${b.h}" rx="8"/>`;
+      const shape = sh === 'dia' ? `<path d="M0 ${-hh} L${hw} 0 L0 ${hh} L${-hw} 0 Z"/>` : round(sh) ? `<ellipse rx="${hw}" ry="${hh}"/>${sh === 'final' ? `<ellipse class="in" rx="${hw - 4}" ry="${hh - 4}"/>` : ''}` : `<rect x="${-hw}" y="${-hh}" width="${b.w}" height="${b.h}" rx="8"/>`;
       const top = -(b.ls.length - 1) * 9.5 + 5;
       return `<g class="gn ${c || ''} ${sh || ''}" data-n="${k}" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="gi">${shape}${b.ls.map((s, i) => `<text text-anchor="middle" y="${top + i * 19}" class="${many && !i ? 'hd' : ''}">${esc(s)}</text>`).join('')}</g></g>`; }).join('');
-    return `<svg class="st-graph" viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(Object.values(g.nodes).map(v => label(v[2]).join(' ')).join(', '))}">${edges}${nodes}</svg>`;
+    return `<svg class="st-graph"${g.w < 420 ? ` style="max-width:${Math.round(g.w * 1.3)}px"` : ''} viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(Object.values(g.nodes).map(v => label(v[2]).join(' ')).join(', '))}">${edges}${nodes}</svg>`;
   }
   function resultHTML(snap) {
     if (snap.error) return `<div class="st-card res err"><div class="st-name">✕ ${T('ডেটাবেস আটকে দিল', 'The database said no')}</div><p class="st-err">${esc(snap.error)}</p></div>`;
     if (!snap.result) return '';
     const seen = {}; const r = snap.result;
-    return `<div class="st-card res ${snap.st.warn ? 'warn' : ''}"><div class="st-name">${snap.st.plan ? T('ডেটাবেসের পরিকল্পনা', "The database's plan") : T('ফলাফল', 'Result')}${snap.st.plan ? '' : `<span>${N(r.rows.length)} ${T('রো', r.rows.length === 1 ? 'row' : 'rows')}</span>`}</div>
-      ${r.rows.length ? `<table><thead><tr>${r.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map((v, i) => { const j = JSON.stringify(v); seen[j] = (seen[j] || 0) + 1; return `<tr data-k="${esc('r:' + j + seen[j])}" style="--i:${i}">${v.map(x => `<td>${cell(typeof x === 'number' && !Number.isInteger(x) ? Math.round(x * 100) / 100 : x)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>` : `<p class="st-empty">${T('একটাও রো আসেনি', 'No rows came back')}</p>`}</div>`;
+    return `<div class="st-card res ${snap.st.warn ? 'warn' : ''}"><div class="st-name">${snap.st.plan ? T('ডেটাবেসের পরিকল্পনা', "The database's plan") : r.title ? esc(pick(r.title)) : T('ফলাফল', 'Result')}${snap.st.plan || r.title ? '' : `<span>${N(r.rows.length)} ${T('রো', r.rows.length === 1 ? 'row' : 'rows')}</span>`}</div>
+      ${r.rows.length ? `<table><thead><tr>${r.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map((v, i) => { const j = JSON.stringify(v); seen[j] = (seen[j] || 0) + 1; return `<tr data-k="${esc('r:' + j + seen[j])}" class="${r.on && r.on.includes(i) ? 'on' : ''}" style="--i:${i}">${v.map(x => `<td>${cell(typeof x === 'number' && !Number.isInteger(x) ? Math.round(x * 100) / 100 : x)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>` : `<p class="st-empty">${T('একটাও রো আসেনি', 'No rows came back')}</p>`}</div>`;
   }
   function codeHTML(snap, prev) {
     if (!snap.code.trim()) return '';
@@ -140,7 +149,7 @@
       const old = new Map(); if (animate && !calm()) $$('tr[data-k]', stage).forEach(r => { const b = r.getBoundingClientRect(); old.set(r.dataset.k, b.top); });
       const base = stage.getBoundingClientRect().top;
       const spot = new Map($$('.gn', stage).map(g => [g.dataset.n, [+g.dataset.x, +g.dataset.y]]));
-      $('.st-srcs', host).innerHTML = s.st.g ? graphHTML(s.st.g) : s.src.map(x => srcHTML(x, s, prev, ask)).join('');
+      $('.st-srcs', host).innerHTML = s.st.g || s.st.html ? (s.st.g ? graphHTML(s.st.g) : '') + (s.st.html || '') : s.src.map(x => srcHTML(x, s, prev, ask)).join('');
       // ছবির ঘরগুলো আগের জায়গা থেকে সরে নতুন জায়গায় যায়
       if (animate && !calm() && s.st.g) $$('.gn', stage).forEach(g => {
         const o = spot.get(g.dataset.n), k = g.firstElementChild;
@@ -192,11 +201,11 @@
     };
     host.onkeydown = e => { if (e.key === 'ArrowRight' && i < snaps.length - 1 && !asking()) { stop(); to(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft' && i > 0) { stop(); to(i - 1); e.preventDefault(); } };
     let first = true; // পর্দার মাপ বদলালে দাগ জায়গামতো বসে, নতুন করে আঁকা হয় না
-    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!host.isConnected) return ro.disconnect(); if (first) { first = false; return; } links(true); }); ro.observe(stage); }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!stage.isConnected) return ro.disconnect(); if (first) { first = false; return; } links(true); }); ro.observe(stage); }
     draw(false);
     return { steps: snaps.length, snaps };
   };
-  SB.buildStory = build;
+  SB.buildStory = build; SB.graphHTML = graphHTML;
 
   // ═══════════ 🧠 মনে রাখার কার্ড ═══════════
   SB.memoHTML = function (id) {

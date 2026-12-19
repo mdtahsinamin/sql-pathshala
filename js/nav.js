@@ -21,7 +21,8 @@
       ['read', '#/read', '👓', ['কুয়েরি পড়ো', 'Read the query'], ['না চালিয়ে ফল বলো', 'Predict without running']],
       ['cases', '#/cases', '🗂️', ['কেস স্টাডি', 'Case studies'], ['বাস্তবের মতো রিপোর্ট', 'Realistic reports']]]],
     ['exam', '💼', ['পরীক্ষা', 'Exams'], [
-      ['jobprep', '#/jobprep', '💼', ['চাকরি প্রস্তুতি', 'Job prep'], ['ব্যাংক, BPSC, লেকচারার', 'Bank, BPSC, lecturer']],
+      ['jobprep', '#/jobprep', '💼', ['চাকরি প্রস্তুতি', 'Job prep'], ['ব্যাংক, BPSC-র SQL প্রশ্ন', 'SQL for bank and BPSC']],
+      ['lecturer', '#/lecturer', '🎓', ['CSE লেকচারার', 'CSE lecturer'], ['সব বিষয়ের লিখিত ও ভাইভা', 'Written and viva, all subjects']],
       ['mock', '#/mock', '📝', ['মক টেস্ট', 'Mock test'], ['সময় ধরে পরীক্ষা', 'Timed exam']],
       ['cards', '#/cards', '🃏', ['ফ্ল্যাশকার্ড', 'Flashcards'], ['শেখা জিনিস মনে রাখো', 'Keep it in memory']],
       ['revise', '#/revise', '🌙', ['আগের রাতের রিভিশন', 'Night-before revision'], ['সব মূল কথা এক পেজে', 'Every key point on one page']]]],
@@ -29,6 +30,7 @@
       ['playground', '#/playground', '▶️', ['প্লেগ্রাউন্ড', 'Playground'], ['নিজের মতো কুয়েরি চালাও', 'Run any query']],
       ['explain', '#/explain', '🧠', ['ব্যাখ্যা', 'Explain'], ['যেকোনো কুয়েরি বোঝাও', 'Explain any query']],
       ['visualize', '#/visualize', '🔍', ['ভিজুয়ালাইজার', 'Visualizer'], ['নিজের কুয়েরির অ্যানিমেশন', 'Animate your own query']],
+      ['lab', '#/lab', '🧪', ['অ্যালগরিদম ল্যাব', 'Algorithm lab'], ['গ্রাফ, গাছ, subnet, scheduling', 'Graphs, trees, subnets, scheduling']],
       ['database', '#/database', '🗄️', ['ডেটাবেস', 'Database'], ['টেবিল ও ER ডায়াগ্রাম', 'Tables and ER diagram']]]],
     ['me', '📈', ['অগ্রগতি', 'Progress'], [
       ['path', '#/path', '🧭', ['আমার পরিকল্পনা', 'My plan'], ['আজ কী পড়ব', 'What to study today']],

@@ -12,11 +12,12 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
   await p.setViewport({ width: 1366, height: 900 });
   await p.goto(BASE + '#/', { waitUntil: 'networkidle0' }); await p.waitForSelector('.hero');
   const routes = await p.evaluate(() => {
-    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/path', '#/revise', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
+    const r = ['#/', '#/practice', '#/challenges', '#/jobprep', '#/mock', '#/review', '#/playground', '#/visualize', '#/explain', '#/database', '#/database?db=job', '#/cheatsheet', '#/profile', '#/theory', '#/debug', '#/read', '#/cases', '#/see', '#/cards', '#/path', '#/revise', '#/lecturer', '#/lecturer/asked', '#/lecturer/sim', '#/lab', '#/print/lec', '#/print/jobprep', '#/print/theory', '#/print/challenges', '#/print/debug'];
     LESSONS.forEach(l => r.push('#/learn/' + l.id));
     CHALLENGES.forEach(c => r.push('#/challenges/' + c.id));
     JOB_QUESTIONS.forEach(q => r.push('#/jobprep/' + q.id));
     Object.keys(STORIES).forEach(id => r.push('#/see/' + id));
+    LECT.forEach(s => r.push('#/lecturer/' + s.id, '#/lecturer/' + s.id + '/viva')); Object.keys(SB.lab.TOOLS).forEach(t => r.push('#/lab/' + t));
     SB.theory.TOPICS.forEach(t => r.push('#/theory/' + t.id));
     SB.cases.CASES.forEach(c => r.push('#/cases/' + c.id));
     return r;
@@ -25,23 +26,24 @@ const issues = []; const add = (r, m) => issues.push(`${r}  →  ${m}`);
     const ok = new Set(); LESSONS.forEach(l => { ok.add('learn/' + l.id); ok.add('learn/' + l.id + '/practice'); });
     CHALLENGES.forEach(c => ok.add('challenges/' + c.id)); JOB_QUESTIONS.forEach(q => ok.add('jobprep/' + q.id));
     SB.theory.TOPICS.forEach(t => ok.add('theory/' + t.id)); SB.cases.CASES.forEach(c => ok.add('cases/' + c.id)); SB.skills.DEBUG.forEach(d => ok.add('debug/' + d.id));
+    LECT.forEach(s => { ok.add('lecturer/' + s.id); ok.add('lecturer/' + s.id + '/viva'); });
     Object.keys(STORIES).forEach(id => { ok.add('see/' + id); ok.add('cards/' + id); });
     return [...ok];
   });
   const valid = new Set(validHash);
-  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'path', 'revise', 'print', 'learn', 'mock/exam', 'mock/result', 'review/session']);
+  const tops = new Set(['', 'practice', 'challenges', 'jobprep', 'mock', 'review', 'playground', 'visualize', 'explain', 'database', 'cheatsheet', 'profile', 'theory', 'debug', 'read', 'cases', 'see', 'cards', 'path', 'revise', 'print', 'lecturer', 'lecturer/asked', 'lecturer/sim', 'lab', 'learn', 'mock/exam', 'mock/result', 'review/session']);
   const checkPage = async (p, route, label) => {
     const res = await p.evaluate(() => {
       const app = document.getElementById('app'); const txt = app.innerText;
       const links = [...document.querySelectorAll('#app a[href^="#/"]')].map(a => a.getAttribute('href'));
-      return { len: txt.trim().length, leak: (txt.match(/\bundefined\b|\bNaN\b|\[object Object\]/g) || []).slice(0, 3), over: document.documentElement.scrollWidth - innerWidth, links,
+      return { len: txt.trim().length, leak: (txt.match(/\bundefined\b(?! (?:behaviour|reference))|\bNaN\b|\[object Object\]/g) || []).slice(0, 3), over: document.documentElement.scrollWidth - innerWidth, links,
         bnInEn: I18N.lang === 'en' ? (txt.replace(/বাংলায়:[^\n]*/g, '').match(/[\u0980-\u09FF]+/g) || []).length : 0 };
     });
     if (res.len < 40) add(route + label, 'page nearly empty');
     if (res.leak.length) add(route + label, 'text leak: ' + res.leak.join(','));
     if (res.over > 1) add(route + label, 'horizontal overflow ' + res.over + 'px');
     if (res.bnInEn > 25) add(route + label, `English mode has ${res.bnInEn} Bangla words`);
-    res.links.forEach(h => { const path = h.slice(2).split('?')[0]; if (!path || tops.has(path) || valid.has(path) || /^print\//.test(path) || /^review\/session/.test(path)) return; add(route + label, 'possibly broken link ' + h); });
+    res.links.forEach(h => { const path = h.slice(2).split('?')[0]; if (!path || tops.has(path) || valid.has(path) || /^(print|lab)\//.test(path) || /^review\/session/.test(path)) return; add(route + label, 'possibly broken link ' + h); });
   };
   // ভাষা × পর্দার চারটি সংমিশ্রণ একসাথে, প্রতিটি আলাদা browser context-এ
   const main = p;

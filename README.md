@@ -31,6 +31,8 @@ python -m http.server 8000
 | 🎬 নিজের কুয়েরির অ্যানিমেশন | ভিজুয়ালাইজারে "অ্যানিমেশন" ট্যাব: এক বা দুই টেবিলের যেকোনো সাধারণ SELECT (`js/query-story.js`) |
 | 🎬 চোখে দেখো | ৩৩টি লেসন ও ৯টি তত্ত্ব টপিকের অ্যানিমেটেড গল্প (মোট ১৪৫ ধাপ); একই ছোট ডেটাবেস, ফলাফল আসল SQLite থেকে; মাঝে মাঝে "আগে বলো কয়টা রো আসবে?"; সব গল্প `#/see`-এ (`js/story-data.js`, `js/story-theory.js`, `js/story.js`) |
 | 🧠 মনে রাখার কার্ড ও 🃏 ফ্ল্যাশকার্ড | প্রতি লেসনে এক লাইনে সংজ্ঞা, মনে রাখার কৌশল, ফাঁদ, ভাইভার ইংরেজি উত্তর; `#/cards`-এ নিজেকে যাচাই, ভুলে যাওয়া কার্ড রিভিউতে যায় |
+| 🎓 CSE লেকচারার প্রস্তুতি | ১৮ ভাগে ১২৭টি লিখিত ও ১৯৯টি ভাইভা/ছোট প্রশ্ন (DS, graph, algorithm, C/C++, OOP, discrete math, SE, networking, OS, automata, ML/AI, DLD, architecture, DB, গবেষণা ও সাধারণ জ্ঞান); খাতায় লেখার মতো ইংরেজি উত্তর + সহজ বাংলা; বারবার আসা টপিকের তালিকা, ভাইভা সিমুলেটর, রিভিউ, মক টেস্ট, PDF; `#/lecturer` (`js/lect-data-1..4.js`, `js/lecturer.js`) |
+| 🧪 অ্যালগরিদম ল্যাব | নিজের গ্রাফ, সংখ্যা, IP বা process দিলে ধাপে ধাপে চলে: BFS, DFS, Kruskal, Prim, Dijkstra, BST, AVL, heap, subnetting, FCFS/SJF/SRTF/RR, FIFO/LRU/Optimal; `#/lab` (`js/lab.js`) |
 | DBMS তত্ত্ব | ৯টি টপিক (পরিচিতি, ER, Key, Relational Algebra, FD ও Normalization, Transaction/ACID, Concurrency/Deadlock, Indexing/B+ tree, PL/SQL) — দুই ভাষায়, ৭৩টি MCQ; FD/Closure/Candidate key/Normal form ক্যালকুলেটর (`js/theory.js`) |
 | ভুল খুঁজে ঠিক করো | ২৪টি ভুল কুয়েরি (= NULL, WHERE-এ অ্যাগ্রিগেট, LEFT JOIN ফাঁদ, NOT IN-এর NULL, integer ভাগ…) — এডিটরে আগে থেকে বসানো, ঠিক করে চালালে যাচাই (`js/skills.js`) |
 | কুয়েরি পড়ো | ২০টি "না চালিয়ে বলো কয়টি রো/কোন মান" প্রশ্ন; উত্তর ডেটাবেস থেকে রানটাইমে হিসাব হয়, পরে আসল ফলাফল ও ধাপে ধাপে ব্যাখ্যা |
@@ -93,7 +95,7 @@ python -m http.server 8000
 
 ## টেস্ট
 
-`tests/` ফোল্ডারে ১০টি ব্রাউজার টেস্ট ফাইল (১৭০-এর বেশি পরীক্ষা) — `cd tests && npm install && npm test`। প্রতিটি push-এ GitHub Actions এগুলো নিজে চালায়। বিস্তারিত: `tests/README.md`।
+`tests/` ফোল্ডারে ১৪টি টেস্ট ফাইল (৩০০-র বেশি পরীক্ষা) — `cd tests && npm install && npm test`। প্রতিটি push-এ GitHub Actions এগুলো নিজে চালায়। বিস্তারিত: `tests/README.md`।
 
 ## সাইট আপডেট করার নিয়ম
 

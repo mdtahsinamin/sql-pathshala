@@ -77,7 +77,7 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   // 4) Lecturer preset with viva self-grading
   await go('#/mock', '.mock-presets'); await p.click('[data-preset="lecturer"]'); await p.waitForSelector('#mockQ');
   const lk = await p.evaluate(() => JSON.parse(localStorage.getItem('sqlbn-mock-active')).keys);
-  const vi = await p.evaluate(ks => ks.findIndex(k => { const q = JOB_QUESTIONS.find(x => 'job:' + x.id === k); return q && q.type === 'viva'; }), lk);
+  const vi = await p.evaluate(ks => ks.findIndex(k => { const q = JOB_QUESTIONS.find(x => 'job:' + x.id === k); return k.startsWith('lec:') || (q && q.type === 'viva'); }), lk);
   await p.click(`.pn[data-go="${vi}"]`); await p.type('#mockTxt', 'ACID means atomicity consistency isolation durability');
   await p.click('.mock-bar [data-x="submit"]'); await p.waitForSelector('.self-grade button');
   const before = await p.evaluate(() => JSON.parse(localStorage.getItem('sqlbn-mock-last')).score);
