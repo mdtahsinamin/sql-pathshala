@@ -333,6 +333,15 @@ table.demo-table caption { caption-side: top; text-align: left; color: var(--mut
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .tab .badge { font-size: 12px; background: var(--surface-2); padding: 0 7px; border-radius: 999px; margin-left: 4px; color: var(--text-2); }
 .tab-body { padding: 14px 16px 28px; }
+/* ডানের প্যানেল লুকানো যায়: তখন ডান কিনারায় একটা বাটন থাকে, চাপলে ফিরে আসে */
+.ws-hide { margin: 0 0 6px auto; align-self: center; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ws-hide:hover, .ws-show:hover { border-color: var(--accent); color: var(--text); }
+.ws-show { display: none; position: fixed; right: 0; top: calc(var(--top) + 14px); z-index: 50; align-items: center; gap: 6px; padding: 9px 14px 9px 12px; border: 1px solid var(--border); border-right: 0; border-radius: 12px 0 0 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); }
+html.ws-hidden .workspace { display: none; }
+html.ws-hidden .ws-show { display: flex; }
+html.ws-hidden .lesson-page { grid-template-columns: minmax(0, 1fr); }
+html.ws-hidden .article { max-width: 1060px; }
+@media (max-width: 640px) { .ws-show { padding: 8px 10px; font-size: 18px; } .ws-show span { display: none; } }
 
 .task-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .task-pill {

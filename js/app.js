@@ -285,7 +285,9 @@
         </div>
       </article>
       <aside class="workspace" id="workspace"></aside>
+      <button class="ws-show" id="wsShow" aria-controls="workspace" aria-expanded="false" title="${I18N.lang === 'en' ? 'Show the exercises and quiz' : 'অনুশীলন ও কুইজ দেখাও'}" aria-label="${I18N.lang === 'en' ? 'Show the exercises and quiz' : 'অনুশীলন ও কুইজ দেখাও'}">📝 <span>${I18N.lang === 'en' ? 'Exercises' : 'অনুশীলন'}</span></button>
     </div>`;
+    $('#wsShow').onclick = () => { wsPanel(false); const h = $('#wsHide'); if (h) h.focus({ preventScroll: true }); };
     const art = $('.article');
     enhanceArticle(art, 'main');
     if (SB.renderStory) SB.renderStory($('#lessonStory'), l.id);
@@ -296,6 +298,13 @@
     renderWorkspace(l, store.get('sqlbn-tab-' + l.id, l.exercises.length ? 'ex' : 'quiz'));
   }
 
+  // ডানের অনুশীলন/কুইজ প্যানেল লুকানো-দেখানো (পছন্দ মনে থাকে)
+  function wsPanel(hide) {
+    document.documentElement.classList.toggle('ws-hidden', hide);
+    try { if (hide) localStorage.setItem('sqlbn-ws', 'hide'); else localStorage.removeItem('sqlbn-ws'); } catch (e) { }
+    const h = $('#wsHide'), s = $('#wsShow'); if (h) h.setAttribute('aria-expanded', String(!hide)); if (s) s.setAttribute('aria-expanded', String(!hide));
+    if (!hide && SB.activeEditor && SB.activeEditor.refresh) setTimeout(() => SB.activeEditor.refresh(), 0);
+  }
   function renderWorkspace(l, tab) {
     const ws = $('#workspace'), p = SB.lp(l.id);
     const exDone = Object.keys(p.ex).length, qDone = Object.keys(p.quiz).length;
@@ -303,8 +312,10 @@
       <div class="tabs">
         <button class="tab ${tab === 'ex' ? 'active' : ''}" data-tab="ex">${l.exercises.length ? t('exercises') : t('editor')}${l.exercises.length ? `<span class="badge">${n(exDone)}/${n(l.exercises.length)}</span>` : ''}</button>
         ${l.quiz.length ? `<button class="tab ${tab === 'quiz' ? 'active' : ''}" data-tab="quiz">${t('quiz')}<span class="badge">${n(qDone)}/${n(l.quiz.length)}</span></button>` : ''}
+        <button class="ws-hide" id="wsHide" aria-controls="workspace" aria-expanded="true" title="${I18N.lang === 'en' ? 'Hide this panel; the button on the right brings it back' : 'প্যানেলটা লুকাও; ডানের বাটনে চাপলে ফিরে আসবে'}">${I18N.lang === 'en' ? 'Hide' : 'লুকাও'} »</button>
       </div>
       <div class="tab-body"></div>`;
+    $('#wsHide', ws).onclick = () => { wsPanel(true); $('#wsShow').focus({ preventScroll: true }); };
     $$('.tab', ws).forEach(b => b.onclick = () => { store.set('sqlbn-tab-' + l.id, b.dataset.tab); renderWorkspace(l, b.dataset.tab); });
     const body = $('.tab-body', ws);
     if (tab === 'quiz' && l.quiz.length) renderQuiz(l, body);

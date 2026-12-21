@@ -85,7 +85,24 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   await d.setViewport({ width: 390, height: 844, isMobile: true }); await d.goto(BASE + '#/learn/select', { waitUntil: 'networkidle0' }); await d.waitForSelector('.article');
   await d.$eval('#menuBtn', e => e.click()); await wait(300);
   ok('phone: ☰ still opens the list even if it was hidden on a desktop', await d.evaluate(() => { const r = document.querySelector('#sidebar').getBoundingClientRect(); return document.body.classList.contains('nav-open') && r.left >= -1 && r.width > 200 && getComputedStyle(document.querySelector('#sideHide')).display === 'none'; }));
-  await d.evaluate(() => localStorage.removeItem('sqlbn-side')); await d.close();
+  await d.evaluate(() => localStorage.removeItem('sqlbn-side'));
+  // ৫. ডানের অনুশীলন/কুইজ প্যানেল: "লুকাও" চাপলে যায়, ডানের বাটনে ফিরে আসে, মনে থাকে
+  for (const [w, mob] of [[1366, false], [390, true]]) {
+    await d.setViewport({ width: w, height: 850, isMobile: mob }); await d.goto(BASE + '#/learn/where-num', { waitUntil: 'networkidle0' }); await d.waitForSelector('#workspace .tab-body');
+    const ws = () => d.evaluate(() => { const v = e => e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; const a = document.querySelector('.article').getBoundingClientRect(); return { panel: v(document.querySelector('#workspace')), show: v(document.querySelector('#wsShow')), hideBtn: v(document.querySelector('#wsHide')), articleRight: Math.round(a.right), wide: document.documentElement.scrollWidth <= innerWidth + 1, exp: document.querySelector('#wsShow').getAttribute('aria-expanded') }; });
+    let s1 = await ws(); ok(`${w}px: practice panel shown with a Hide button`, s1.panel && s1.hideBtn && !s1.show, JSON.stringify(s1));
+    await d.$eval('#wsHide', e => e.click()); await wait(100); s1 = await ws();
+    ok(`${w}px: Hide removes the panel and leaves a button to bring it back`, !s1.panel && s1.show && s1.exp === 'false' && s1.wide, JSON.stringify(s1));
+    if (!mob) await d.screenshot({ path: OUTDIR + '/ux-ws-hidden.png' });
+    await d.reload({ waitUntil: 'networkidle0' }); await d.waitForSelector('.article'); s1 = await ws();
+    ok(`${w}px: hidden panel remembered after reload`, !s1.panel && s1.show, JSON.stringify(s1));
+    await d.$eval('#wsShow', e => e.click()); await wait(150); s1 = await ws();
+    ok(`${w}px: the button brings the panel back`, s1.panel && !s1.show && s1.exp === 'true', JSON.stringify(s1));
+    ok(`${w}px: its editor still works`, await d.evaluate(() => !!document.querySelector('#workspace .CodeMirror') || !!document.querySelector('#workspace .quiz-q')));
+  }
+  await d.goto(BASE + '#/lecturer', { waitUntil: 'networkidle0' }); await d.waitForSelector('.hot');
+  ok('the bring-back button is only on lesson pages', !(await d.$('#wsShow')));
+  await d.evaluate(() => localStorage.removeItem('sqlbn-ws')); await d.close();
   ok('no JS errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(R.join('\n')); await b.close();
   if (R.some(r => r.startsWith('FAIL'))) process.exitCode = 1;
