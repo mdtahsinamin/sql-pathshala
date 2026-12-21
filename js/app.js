@@ -129,7 +129,16 @@
     $('#updX').onclick = () => d.remove();
   }
   SB.showUpdateBanner = showUpdateBanner;
+  function sideLabel() {
+    const en = I18N.lang === 'en', wideNow = matchMedia('(min-width: 901px)').matches, hidden = document.documentElement.classList.contains('side-hidden');
+    const open = wideNow ? !hidden : document.body.classList.contains('nav-open');
+    const mb = $('#menuBtn'), sh = $('#sideHide'), lab = (e, x) => { e.title = x; e.setAttribute('aria-label', x); };
+    lab(mb, wideNow ? (hidden ? (en ? 'Show the lesson list' : 'লেসনের তালিকা দেখাও') : (en ? 'Hide the lesson list' : 'লেসনের তালিকা লুকাও')) : (en ? 'Lessons' : 'লেসন'));
+    mb.setAttribute('aria-expanded', String(open));
+    lab(sh, en ? 'Hide the lesson list' : 'লেসনের তালিকা লুকাও');
+  }
   function chromeText() {
+    sideLabel();
     SB.nav.draw();
     $('#lessonSearch').placeholder = t('searchLessons');
     $('#langBtn').textContent = I18N.lang === 'en' ? 'বাং' : 'EN';
@@ -917,7 +926,7 @@
 
   // ═══════════════ রাউটার ═══════════════
   function route() {
-    document.body.classList.remove('nav-open');
+    document.body.classList.remove('nav-open'); sideLabel();
     if (window.speechSynthesis) speechSynthesis.cancel();
     SB.stopMockTimer();
     const app = $('#app'); app.onclick = null; app.ondblclick = null; app.oninput = null;
@@ -950,8 +959,13 @@
 
   // ═══════════════ শুরু ═══════════════
   function initChrome() {
-    $('#menuBtn').onclick = () => document.body.classList.toggle('nav-open');
-    $('#scrim').onclick = () => document.body.classList.remove('nav-open');
+    // ছোট পর্দায় ☰ তালিকা খোলে; বড় পর্দায় তালিকা লুকায়/দেখায় (মনে রাখে)
+    const wide = () => matchMedia('(min-width: 901px)').matches;
+    const side = hide => { document.documentElement.classList.toggle('side-hidden', hide); try { if (hide) localStorage.setItem('sqlbn-side', 'hide'); else localStorage.removeItem('sqlbn-side'); } catch (e) { } sideLabel(); };
+    $('#menuBtn').onclick = () => { if (wide()) side(!document.documentElement.classList.contains('side-hidden')); else document.body.classList.toggle('nav-open'); sideLabel(); };
+    $('#sideHide').onclick = () => { side(true); $('#menuBtn').focus(); };
+    matchMedia('(min-width: 901px)').addEventListener('change', sideLabel);
+    $('#scrim').onclick = () => { document.body.classList.remove('nav-open'); sideLabel(); };
     $('#lessonSearch').addEventListener('input', renderNav);
     $('#langBtn').onclick = switchLang;
     $('#tutorFab').onclick = () => SB.tutor.toggle();

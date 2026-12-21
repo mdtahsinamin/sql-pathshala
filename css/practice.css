@@ -2,7 +2,7 @@
 .practice-set { margin-top: 44px; padding-top: 8px; border-top: 2px dashed var(--border); }
 .practice-set h2 { border-bottom: 0; margin-top: 18px; }
 .ps-progress { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 14px; }
-.ps-list { display: grid; gap: 10px; }
+.ps-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } /* চওড়া টেবিল এলে কার্ড বড় না হয়ে টেবিলটাই পাশে স্ক্রল হয় */
 .ps-card { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 12px 14px; transition: border-color .15s; }
 .ps-card.open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ps-card.solved { border-left: 4px solid var(--accent); }

@@ -59,6 +59,33 @@ const R = []; const ok = (n, c, x = '') => R.push(`${c ? 'PASS' : 'FAIL'}  ${n}$
   ok('mobile extra large: no overflow', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), String(await p.evaluate(() => document.documentElement.scrollWidth)));
   await p.click('#fsBtn'); await wait(80); await p.click('#fsBtn'); await wait(80);
   ok('cycles back to normal', await p.evaluate(() => !document.documentElement.dataset.fs));
+
+  // ৪. চওড়া টেবিলে অনুশীলনের কার্ড ডান প্যানেলের নিচে ঢোকে না; বাঁ দিকের তালিকা লুকানো যায়
+  const d = await b.newPage(); d.on('pageerror', e => errs.push(e.message));
+  for (const [w, fs] of [[1880, ''], [1366, 'xl']]) {
+    await d.setViewport({ width: w, height: 850 }); await d.evaluateOnNewDocument(f => { try { if (f) localStorage.setItem('sqlbn-fs', f); else localStorage.removeItem('sqlbn-fs'); } catch (e) { } }, fs);
+    await d.goto(BASE + '#/learn/where-num/practice', { waitUntil: 'networkidle0' }); await d.waitForSelector('#practiceSet .ps-card');
+    const k = await d.evaluate(() => { for (const c of document.querySelectorAll('#practiceSet .ps-card')) { c.querySelector('[data-open]').click(); const t = [...c.querySelectorAll('button, .nt-tbl')].find(x => /^\s*emp\b/.test(x.textContent)); if (t) { t.click(); return 1; } } return 0; });
+    await d.waitForSelector('.ps-card.open .result-table', { timeout: 15000 }); await wait(200);
+    const r = await d.evaluate(() => { const c = document.querySelector('.ps-card.open').getBoundingClientRect(), a = document.querySelector('.article').getBoundingClientRect(), ws = document.querySelector('#workspace').getBoundingClientRect(), t = document.querySelector('.ps-card.open .result-table-wrap'); return { inside: c.right <= Math.min(a.right, ws.left) + 1, scrolls: t.scrollWidth > t.clientWidth, cw: Math.round(c.width), aw: Math.round(a.width) }; });
+    ok(`${w}px ${fs || 'normal'}: a wide table stays inside its card and scrolls`, k && r.inside, JSON.stringify(r));
+  }
+  await d.evaluate(() => localStorage.removeItem('sqlbn-fs')); await d.setViewport({ width: 1366, height: 850 }); await d.reload({ waitUntil: 'networkidle0' }); await d.waitForSelector('.article');
+  const side = () => d.evaluate(() => ({ shown: getComputedStyle(document.querySelector('#sidebar')).display !== 'none', left: Math.round(document.querySelector('#app').getBoundingClientRect().left), exp: document.querySelector('#menuBtn').getAttribute('aria-expanded'), btn: getComputedStyle(document.querySelector('#menuBtn')).display !== 'none' }));
+  let st = await side(); ok('lesson list shown, with a button to hide it', st.shown && st.left === 290 && st.exp === 'true' && st.btn, JSON.stringify(st));
+  await d.$eval('#sideHide', e => e.click()); await wait(100); st = await side();
+  ok('« hides the list and the lesson uses the full width', !st.shown && st.left === 0 && st.exp === 'false', JSON.stringify(st));
+  await d.screenshot({ path: OUTDIR + '/ux-side-hidden.png' });
+  await d.reload({ waitUntil: 'networkidle0' }); await d.waitForSelector('.article'); st = await side();
+  ok('hidden list remembered after reload', !st.shown && st.left === 0, JSON.stringify(st));
+  await d.$eval('#menuBtn', e => e.click()); await wait(100); st = await side();
+  ok('☰ brings the list back', st.shown && st.left === 290 && st.exp === 'true', JSON.stringify(st));
+  await d.$eval('#menuBtn', e => e.click()); await d.goto(BASE + '#/lecturer', { waitUntil: 'networkidle0' }); await d.waitForSelector('.hot');
+  ok('pages without the list do not show ☰ on a desktop', await d.$eval('#menuBtn', e => getComputedStyle(e).display === 'none'));
+  await d.setViewport({ width: 390, height: 844, isMobile: true }); await d.goto(BASE + '#/learn/select', { waitUntil: 'networkidle0' }); await d.waitForSelector('.article');
+  await d.$eval('#menuBtn', e => e.click()); await wait(300);
+  ok('phone: ☰ still opens the list even if it was hidden on a desktop', await d.evaluate(() => { const r = document.querySelector('#sidebar').getBoundingClientRect(); return document.body.classList.contains('nav-open') && r.left >= -1 && r.width > 200 && getComputedStyle(document.querySelector('#sideHide')).display === 'none'; }));
+  await d.evaluate(() => localStorage.removeItem('sqlbn-side')); await d.close();
   ok('no JS errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(R.join('\n')); await b.close();
   if (R.some(r => r.startsWith('FAIL'))) process.exitCode = 1;

@@ -33,12 +33,12 @@
   <link rel="stylesheet" href="css/nav.css">
   <link rel="stylesheet" href="css/lecturer.css">
   <script>
-    try { const t = localStorage.getItem('sqlbn-theme'); if (t) document.documentElement.dataset.theme = t; const f = localStorage.getItem('sqlbn-fs'); if (f) document.documentElement.dataset.fs = f; } catch (e) {}
+    try { if (localStorage.getItem('sqlbn-side') === 'hide') document.documentElement.classList.add('side-hidden'); const t = localStorage.getItem('sqlbn-theme'); if (t) document.documentElement.dataset.theme = t; const f = localStorage.getItem('sqlbn-fs'); if (f) document.documentElement.dataset.fs = f; } catch (e) {}
   </script>
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-controls="sidebar">☰</button>
     <a href="#/" class="brand">
       <span class="logo">SQL</span>
       <span class="brand-text">পাঠশালা</span>
@@ -55,7 +55,7 @@
 
   <div class="layout">
     <aside class="sidebar" id="sidebar">
-      <input type="search" id="lessonSearch" class="search" placeholder="লেসন খুঁজুন…">
+      <div class="side-top"><input type="search" id="lessonSearch" class="search" placeholder="লেসন খুঁজুন…"><button class="icon-btn side-hide" id="sideHide" aria-controls="sidebar">«</button></div>
       <nav id="lessonNav"></nav>
     </aside>
     <div class="scrim" id="scrim"></div>
